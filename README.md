@@ -1,0 +1,44 @@
+# Slayer Route
+
+A RuneLite plugin that shows the way to your Slayer task, and to your Slayer master when the task is done.
+
+The route itself is found and drawn by the **Shortest Path** plugin, so install that from the Plugin Hub and turn it on. Without it you only get the name of the place, the usual way there and a pin on the world map.
+
+## Run it
+
+You need a Java JDK, version 11 or newer. From this folder:
+
+- Windows: double-click `Start Slayer Route.bat`, or run `gradlew.bat run`
+- macOS or Linux: `./gradlew run`
+
+This starts RuneLite in developer mode with the plugin loaded. If you use a Jagex account, follow [Using Jagex Accounts](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts) to log in.
+
+To run the unit tests: `gradlew.bat test`
+
+## When it routes
+
+- You get a new task: to the recommended place for it.
+- You use "Check" on a Slayer helmet, enchanted gem, eternal gem or Slayer ring: to the task, or to a master if you have none.
+- You finish a task: to your Slayer master. This is the last one you used, unless you choose one in the settings.
+- You press a button in the side panel.
+
+## How it picks a place
+
+- Places are listed best first. The first one you have the quests and levels for is used.
+- Press "Go" on another place to use that one for this task from now on.
+- "Closest place" in the settings goes to whichever open place is quickest to reach.
+- Konar's tasks only go to the area she gave you, and Krystilia's only to the Wilderness. Other tasks avoid the Wilderness unless you allow it.
+
+"Usual way" is a hand-written tip with a common teleport. It is not measured from other players. It can differ from the drawn route, which only uses what Shortest Path knows you have. Set up your teleports and bank in Shortest Path's settings for the best result.
+
+## Known gaps
+
+- Some places only have a route to the entrance. The panel says so.
+- The Charred Dungeon, the Barrows crypt and the Viyeldi Caves are left out, because Shortest Path has no way in.
+- No checked place: Warped creatures, Killerwatts, and Krystilia's Magic axes, Mammoths and Moss giants.
+- No route for many boss tasks, including Vorkath, Zulrah, Giant Mole, Barrows and the Desert Treasure II bosses.
+- No route for Konar's Waterfall Dungeon, Kebos Swamp, Poison Waste Dungeon or Wyrmscraig when the task's own list does not include them.
+
+## Data
+
+Places come from [Slayer Sensei](https://github.com/rRexhepi/slayer-sensei) (BSD 2-Clause, see `THIRD_PARTY_LICENSES`). `tools/build_places.py` turns them into `places.json`. Every place and Slayer master was checked against the map in Shortest Path commit `e12fa009`, ignoring quest, level and item requirements.
