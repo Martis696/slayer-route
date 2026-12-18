@@ -29,6 +29,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.PluginChanged;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
@@ -42,7 +43,7 @@ import net.runelite.client.util.Text;
 @Slf4j
 @PluginDescriptor(
 	name = "Slayer Route",
-	description = "Routes you to your Slayer task and back to your Slayer master using Shortest Path",
+	description = "Routes you to your Slayer task and master. Needs the Shortest Path plugin to draw the route.",
 	tags = {"slayer", "task", "route", "path", "map", "master"}
 )
 public class SlayerRoutePlugin extends Plugin
@@ -121,6 +122,7 @@ public class SlayerRoutePlugin extends Plugin
 			.build();
 		clientToolbar.addNavigation(navButton);
 		overlayManager.add(overlay);
+		updateShortestPathNotice();
 	}
 
 	@Override
@@ -207,6 +209,22 @@ public class SlayerRoutePlugin extends Plugin
 		if (SlayerRouteConfig.GROUP.equals(event.getGroup()))
 		{
 			clientThread.invoke(this::updatePanel);
+		}
+	}
+
+	@Subscribe
+	public void onPluginChanged(PluginChanged event)
+	{
+		updateShortestPathNotice();
+	}
+
+	private void updateShortestPathNotice()
+	{
+		final SlayerRoutePanel target = panel;
+		if (target != null)
+		{
+			final boolean active = shortestPath.isActive();
+			SwingUtilities.invokeLater(() -> target.setShortestPathMissing(!active));
 		}
 	}
 

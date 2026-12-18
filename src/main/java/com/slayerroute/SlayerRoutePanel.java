@@ -28,6 +28,7 @@ class SlayerRoutePanel extends PluginPanel
 	private final SlayerRoutePlugin plugin;
 	private final JLabel title = new JLabel("No Slayer task");
 	private final JPanel places = new JPanel();
+	private final JComponent shortestPathNotice;
 
 	@Inject
 	private SlayerRoutePanel(SlayerRoutePlugin plugin)
@@ -35,6 +36,17 @@ class SlayerRoutePanel extends PluginPanel
 		this.plugin = plugin;
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
+
+		final JPanel notice = new JPanel();
+		notice.setLayout(new BoxLayout(notice, BoxLayout.Y_AXIS));
+		notice.setBackground(new Color(90, 25, 25));
+		notice.setBorder(new EmptyBorder(6, 8, 6, 8));
+		notice.add(text("Shortest Path is not turned on", Color.WHITE));
+		notice.add(text("Slayer Route needs it to draw the route. Install Shortest Path from the Plugin Hub and turn it on.", ColorScheme.LIGHT_GRAY_COLOR));
+		shortestPathNotice = fullWidth(notice);
+		shortestPathNotice.setVisible(false);
+		add(shortestPathNotice);
+		add(Box.createVerticalStrut(8));
 
 		title.setFont(FontManager.getRunescapeBoldFont());
 		title.setForeground(Color.WHITE);
@@ -52,6 +64,13 @@ class SlayerRoutePanel extends PluginPanel
 		places.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		places.setAlignmentX(Component.LEFT_ALIGNMENT);
 		add(places);
+	}
+
+	void setShortestPathMissing(boolean missing)
+	{
+		shortestPathNotice.setVisible(missing);
+		revalidate();
+		repaint();
 	}
 
 	/**

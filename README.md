@@ -2,18 +2,13 @@
 
 A RuneLite plugin that shows the way to your Slayer task, and to your Slayer master when the task is done.
 
-The route itself is found and drawn by the **Shortest Path** plugin, so install that from the Plugin Hub and turn it on. Without it you only get the name of the place, the usual way there and a pin on the world map.
+> **Needs the Shortest Path plugin.** Slayer Route works out where to go, and [Shortest Path](https://runelite.net/plugin-hub/show/shortest-path) draws the route. Install both from the Plugin Hub and make sure both are turned on. Without Shortest Path you only get the place name, the usual way there and a pin on the world map, and the side panel shows a warning.
 
-## Run it
+## Install
 
-You need a Java JDK, version 11 or newer. From this folder:
-
-- Windows: double-click `Start Slayer Route.bat`, or run `gradlew.bat run`
-- macOS or Linux: `./gradlew run`
-
-This starts RuneLite in developer mode with the plugin loaded. If you use a Jagex account, follow [Using Jagex Accounts](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts) to log in.
-
-To run the unit tests: `gradlew.bat test`
+1. In RuneLite, open the Plugin Hub.
+2. Install **Shortest Path** and turn it on.
+3. Install **Slayer Route**.
 
 ## When it routes
 
@@ -38,6 +33,17 @@ To run the unit tests: `gradlew.bat test`
 - No checked place: Warped creatures, Killerwatts, and Krystilia's Magic axes, Mammoths and Moss giants.
 - No route for many boss tasks, including Vorkath, Zulrah, Giant Mole, Barrows and the Desert Treasure II bosses.
 - No route for Konar's Waterfall Dungeon, Kebos Swamp, Poison Waste Dungeon or Wyrmscraig when the task's own list does not include them.
+
+## Run it from source (developers)
+
+You need a Java JDK, version 11 or newer. From this folder:
+
+- Windows: double-click `Start Slayer Route.bat`, or run `gradlew.bat run`
+- macOS or Linux: `./gradlew run`
+
+This starts RuneLite in developer mode with the plugin loaded. If you use a Jagex account, follow [Using Jagex Accounts](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts) to log in.
+
+To run the unit tests: `gradlew.bat test`
 
 ## Data
 
