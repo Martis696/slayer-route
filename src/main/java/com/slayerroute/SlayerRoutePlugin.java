@@ -27,6 +27,7 @@ import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.PluginChanged;
@@ -42,9 +43,10 @@ import net.runelite.client.util.Text;
 
 @Slf4j
 @PluginDescriptor(
-	name = "Slayer Route",
-	description = "Routes you to your Slayer task and master. Needs the Shortest Path plugin to draw the route.",
-	tags = {"slayer", "task", "route", "path", "map", "master"}
+	name = "Marti's Slayer Route",
+	description = "Routes you to your Slayer task and master, shows prayers, weaknesses and the best gear you own,"
+		+ " and warns you before health or prayer runs out. Needs the Shortest Path plugin to draw the route.",
+	tags = {"slayer", "task", "route", "path", "map", "master", "gear", "prayer", "bank", "boss", "warning", "afk"}
 )
 public class SlayerRoutePlugin extends Plugin
 {
@@ -89,6 +91,15 @@ public class SlayerRoutePlugin extends Plugin
 	@Inject
 	private Gson gson;
 
+	@Inject
+	private EventBus eventBus;
+
+	@Inject
+	private GearAdvisor gearAdvisor;
+
+	@Inject
+	private LowStatWarning lowStatWarning;
+
 	// Everything below is only touched on the client thread, apart from the panel's own contents
 	private final TaskWatcher watcher = new TaskWatcher();
 	private final List<WorldMapPoint> mapPoints = new ArrayList<>();
@@ -113,9 +124,9 @@ public class SlayerRoutePlugin extends Plugin
 	{
 		places = Places.load(gson);
 		icon = ImageUtil.loadImageResource(SlayerRoutePlugin.class, "icon.png");
-		panel = injector.getInstance(SlayerRoutePanel.class);
+		panel = new SlayerRoutePanel(this, gearAdvisor.createPanel(), icon);
 		navButton = NavigationButton.builder()
-			.tooltip("Slayer Route")
+			.tooltip("Marti's Slayer Route")
 			.icon(icon)
 			.priority(7)
 			.panel(panel)
@@ -123,11 +134,17 @@ public class SlayerRoutePlugin extends Plugin
 		clientToolbar.addNavigation(navButton);
 		overlayManager.add(overlay);
 		updateShortestPathNotice();
+		gearAdvisor.startUp(panel.getGear());
+		eventBus.register(gearAdvisor);
+		eventBus.register(lowStatWarning);
 	}
 
 	@Override
 	protected void shutDown()
 	{
+		eventBus.unregister(lowStatWarning);
+		eventBus.unregister(gearAdvisor);
+		gearAdvisor.shutDown();
 		overlayManager.remove(overlay);
 		clientToolbar.removeNavigation(navButton);
 		navButton = null;
@@ -137,6 +154,7 @@ public class SlayerRoutePlugin extends Plugin
 			stopRoute();
 			watcher.reset();
 			ticksSinceLogin = 0;
+			lowStatWarning.reset();
 		});
 	}
 

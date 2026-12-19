@@ -1,14 +1,18 @@
-# Slayer Route
+# Marti's Slayer Route
 
-A RuneLite plugin that shows the way to your Slayer task, and to your Slayer master when the task is done.
+A RuneLite plugin for Slayer, all in one side panel:
 
-> **Needs the Shortest Path plugin.** Slayer Route works out where to go, and [Shortest Path](https://runelite.net/plugin-hub/show/shortest-path) draws the route. Install both from the Plugin Hub and make sure both are turned on. Without Shortest Path you only get the place name, the usual way there and a pin on the world map, and the side panel shows a warning.
+- **Route:** shows the way to your Slayer task, and to your Slayer master when the task is done.
+- **Gear:** the protection prayer, weakness, must-bring items and the best gear you own for your task, or any monster you search.
+- **Warnings:** a soft sound before your health or prayer runs out, for when you look away from the game.
+
+> **Needs the Shortest Path plugin for the route.** The plugin works out where to go, and [Shortest Path](https://runelite.net/plugin-hub/show/shortest-path) draws the route. Install both from the Plugin Hub and make sure both are turned on. Without Shortest Path you only get the place name, the usual way there and a pin on the world map, and the side panel shows a warning.
 
 ## Install
 
 1. In RuneLite, open the Plugin Hub.
 2. Install **Shortest Path** and turn it on.
-3. Install **Slayer Route**.
+3. Install **Marti's Slayer Route**.
 
 ## When it routes
 
@@ -26,6 +30,20 @@ A RuneLite plugin that shows the way to your Slayer task, and to your Slayer mas
 
 "Usual way" is a hand-written tip with a common teleport. It is not measured from other players. It can differ from the drawn route, which only uses what Shortest Path knows you have. Set up your teleports and bank in Shortest Path's settings for the best result.
 
+## Gear tab
+
+- **Versions:** every version of the task's monster, bosses last. Click one for its own advice.
+- **Prayer:** which protection prayer to use, from hand-reviewed advice based on the wiki.
+- **Weakness:** the melee type and spell element it is weakest to, its max hit and hitpoints, and dragonfire.
+- **Must bring:** items the task needs, marked Have or Missing from your bank, inventory and worn items.
+- **Best gear you own:** the outfit with the most damage per second for melee, ranged and magic, worked out with the wiki's damage formulas from your real levels and everything you own. It counts the Slayer helmet (as if on task), salve amulets, dragon hunter weapons, Arclight, keris, leaf-bladed weapons and elemental weaknesses, skips gear you can't wear, and keeps must-wear items like earmuffs or an anti-dragon shield. Not counted yet: special attacks, Void and other set effects, and most unique weapon effects. **Assume boosts** in the settings adds potions, or potions and prayers.
+- Open your bank once so it knows what you own. Search any task, monster or boss from the search bar.
+- With [Best Gear Setup](https://runelite.net/plugin-hub/show/best-gear-setup) installed you can compare there with one click.
+
+## Low health and prayer warning
+
+A soft chime plays when your hitpoints drop below a share of your Hitpoints level (35% by default), and a higher chime when your prayer points drop below a number (15 by default) while a prayer is on. It repeats every 10 seconds while you stay low. You can change the levels, volume and repeat, warn only on a Slayer task, or also send a RuneLite notification.
+
 ## Known gaps
 
 - Some places only have a route to the entrance. The panel says so.
@@ -38,7 +56,7 @@ A RuneLite plugin that shows the way to your Slayer task, and to your Slayer mas
 
 You need a Java JDK, version 11 or newer. From this folder:
 
-- Windows: double-click `Start Slayer Route.bat`, or run `gradlew.bat run`
+- Windows: double-click `Start Martis Slayer Route.bat`, or run `gradlew.bat run`
 - macOS or Linux: `./gradlew run`
 
 This starts RuneLite in developer mode with the plugin loaded. If you use a Jagex account, follow [Using Jagex Accounts](https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts) to log in.
@@ -46,5 +64,7 @@ This starts RuneLite in developer mode with the plugin loaded. If you use a Jage
 To run the unit tests: `gradlew.bat test`
 
 ## Data
+
+Monster, prayer and item data in `gear.json` and `items.json` comes from the Old School RuneScape Wiki under CC BY-NC-SA 3.0, see `LICENSE-DATA.md`. `tools/build_gear.py` builds them.
 
 Places come from [Slayer Sensei](https://github.com/rRexhepi/slayer-sensei) (BSD 2-Clause, see `THIRD_PARTY_LICENSES`). `tools/build_places.py` turns them into `places.json`. Every place and Slayer master was checked against the map in Shortest Path commit `e12fa009`, ignoring quest, level and item requirements.
