@@ -2,6 +2,7 @@ package com.slayerroute;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 import lombok.Value;
 
@@ -51,4 +52,8 @@ class Advice
 	 */
 	boolean gearLoading;
 	Boosts boosts;
+	/**
+	 * Ids of the items the player wears now
+	 */
+	Set<Integer> worn;
 }

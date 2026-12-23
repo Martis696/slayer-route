@@ -57,12 +57,16 @@ class SlayerRoutePanel extends PluginPanel
 	private final JPanel gearPage = new JPanel(new BorderLayout());
 	private final JLabel routeTab = new JLabel(ROUTE, SwingConstants.CENTER);
 	private final JLabel gearTab = new JLabel(GEAR, SwingConstants.CENTER);
+	private final SoundToggle healthSound;
+	private final SoundToggle prayerSound;
 	private String shownTab = ROUTE;
 
 	SlayerRoutePanel(SlayerRoutePlugin plugin, GearPanel gear, BufferedImage icon)
 	{
 		this.plugin = plugin;
 		this.gear = gear;
+		healthSound = new SoundToggle("Health", new Color(215, 70, 60), plugin::toggleHealthSound);
+		prayerSound = new SoundToggle("Prayer", new Color(70, 185, 205), plugin::togglePrayerSound);
 		setLayout(new BorderLayout());
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
@@ -85,9 +89,8 @@ class SlayerRoutePanel extends PluginPanel
 		tabs.setOpaque(false);
 		tabs.add(tab(routeTab, ROUTE));
 		tabs.add(tab(gearTab, GEAR));
-		top.add(Box.createVerticalStrut(6));
 		top.add(fullWidth(tabs));
-		top.add(Box.createVerticalStrut(8));
+		top.add(Box.createVerticalStrut(5));
 		add(top, BorderLayout.NORTH);
 
 		route.add(text("Log in to see your Slayer task.", ColorScheme.LIGHT_GRAY_COLOR));
@@ -100,7 +103,7 @@ class SlayerRoutePanel extends PluginPanel
 		select(ROUTE);
 	}
 
-	private static JComponent header(BufferedImage icon)
+	private JComponent header(BufferedImage icon)
 	{
 		final JPanel banner = new JPanel(new BorderLayout(8, 0))
 		{
@@ -118,14 +121,19 @@ class SlayerRoutePanel extends PluginPanel
 			}
 		};
 		banner.setOpaque(false);
-		banner.setBorder(new EmptyBorder(9, 10, 10, 10));
+		banner.setBorder(new EmptyBorder(6, 9, 8, 6));
 		banner.add(new JLabel(new ImageIcon(ImageUtil.resizeImage(icon, 28, 28))), BorderLayout.WEST);
 		final JPanel words = column();
 		final JLabel title = new JLabel("Marti's Slayer Route");
 		title.setFont(FontManager.getRunescapeBoldFont());
 		title.setForeground(Color.WHITE);
 		words.add(left(title));
-		words.add(left(plain("Route, gear and warnings", new Color(240, 195, 170))));
+		words.add(Box.createVerticalStrut(3));
+		final JPanel sounds = GearPanel.row();
+		sounds.add(healthSound);
+		sounds.add(Box.createHorizontalStrut(4));
+		sounds.add(prayerSound);
+		words.add(left(sounds));
 		banner.add(words, BorderLayout.CENTER);
 		return fullWidth(banner);
 	}
@@ -134,7 +142,7 @@ class SlayerRoutePanel extends PluginPanel
 	{
 		label.setFont(FontManager.getRunescapeBoldFont());
 		label.setOpaque(true);
-		label.setBorder(new EmptyBorder(7, 4, 7, 4));
+		label.setBorder(new EmptyBorder(5, 4, 5, 4));
 		label.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		label.addMouseListener(new MouseAdapter()
 		{
@@ -179,6 +187,15 @@ class SlayerRoutePanel extends PluginPanel
 	GearPanel getGear()
 	{
 		return gear;
+	}
+
+	/**
+	 * Show which warning sounds are on
+	 */
+	void setSounds(boolean health, boolean prayer)
+	{
+		healthSound.setOn(health);
+		prayerSound.setOn(prayer);
 	}
 
 	void setShortestPathMissing(boolean missing)

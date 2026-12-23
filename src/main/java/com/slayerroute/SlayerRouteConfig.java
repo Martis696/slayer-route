@@ -18,6 +18,8 @@ public interface SlayerRouteConfig extends Config
 	 */
 	String BANK = "bank";
 	String BANK_SAVED = "bankSaved";
+	String LOW_HEALTH = "lowHealthWarning";
+	String LOW_PRAYER = "lowPrayerWarning";
 
 	@ConfigSection(
 		name = "Route",
@@ -150,9 +152,9 @@ public interface SlayerRouteConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "lowHealthWarning",
-		name = "Warn on low health",
-		description = "Play a soft warning sound when your hitpoints drop below the level below",
+		keyName = LOW_HEALTH,
+		name = "Low health sound",
+		description = "Play a soft warning sound when your hitpoints drop below the level below. Off also stops its notification.",
 		position = 20,
 		section = warningSection
 	)
@@ -176,9 +178,10 @@ public interface SlayerRouteConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "lowPrayerWarning",
-		name = "Warn on low prayer",
-		description = "Play a soft warning sound when your prayer points drop below the number below while a prayer is on",
+		keyName = LOW_PRAYER,
+		name = "Low prayer sound",
+		description = "Play a soft warning sound when your prayer points drop below the number below while a prayer is on."
+			+ " Off also stops its notification.",
 		position = 22,
 		section = warningSection
 	)

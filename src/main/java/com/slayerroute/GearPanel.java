@@ -6,19 +6,17 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.GradientPaint;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -48,6 +46,12 @@ class GearPanel extends JPanel
 {
 	private static final int TEXT_WIDTH = 112;
 	private static final int RESULTS = 8;
+	private static final String VERSIONS = "Versions";
+	private static final String PRAYER = "Prayer";
+	private static final String WEAKNESS = "Weakness";
+	private static final String MUST_BRING = "Must bring";
+	private static final String ITEM_NAMES = "Item list";
+	private static final String ABOUT = "About these numbers";
 	static final Color CARD = new Color(36, 36, 40);
 	static final Color HOVER = new Color(52, 52, 58);
 	private static final Color SELECTED = new Color(58, 48, 40);
@@ -58,6 +62,7 @@ class GearPanel extends JPanel
 	static final Color MELEE = new Color(205, 75, 60);
 	static final Color RANGED = new Color(85, 175, 80);
 	static final Color MAGIC = new Color(75, 135, 225);
+	private static final Color TAB = new Color(46, 46, 52);
 	static final Color CHIP = new Color(60, 60, 66);
 	private static final String WIKI = "https://oldschool.runescape.wiki/w/Special:Search?search=";
 
@@ -74,6 +79,10 @@ class GearPanel extends JPanel
 	private String styleFor;
 	@javax.annotation.Nullable
 	private Advice lastAdvice;
+	/**
+	 * Names of the folded sections that are open. Prayer starts open, as it can hurt most to miss.
+	 */
+	private final Set<String> open = new HashSet<>(Set.of(PRAYER));
 
 	GearPanel(GearAdvisor plugin, GearData data, ItemManager itemManager, SpriteManager spriteManager)
 	{
@@ -153,132 +162,244 @@ class GearPanel extends JPanel
 
 	void show(Advice advice)
 	{
-		lastAdvice = advice;
-		content.removeAll();
-		if (advice.isPreview() && advice.isHasTask())
+		// The inventory changes all the time in a fight; only redraw when something shown here did
+		if (!advice.equals(lastAdvice))
 		{
-			content.add(button("Back to my task", CHIP, Color.WHITE, () -> plugin.lookUp(null, 0)));
-			content.add(Box.createVerticalStrut(6));
+			lastAdvice = advice;
+			render();
 		}
+	}
 
+	private void render()
+	{
+		final Advice advice = lastAdvice;
+		if (advice == null)
+		{
+			return;
+		}
+		content.removeAll();
 		final GearData.TaskInfo info = advice.getInfo();
 		if (advice.getTaskName() == null)
 		{
 			content.add(text("No Slayer task. Search above to look up any task, monster or boss.", ColorScheme.LIGHT_GRAY_COLOR));
 		}
+		else if (info == null)
+		{
+			content.add(targetCard(advice, advice.getTaskName(), null));
+			content.add(Box.createVerticalStrut(6));
+			content.add(text("No advice for this task yet.", ColorScheme.LIGHT_GRAY_COLOR));
+		}
 		else
 		{
-			content.add(taskCard(advice));
-			if (info == null)
-			{
-				content.add(Box.createVerticalStrut(6));
-				content.add(text("No advice for this task yet.", ColorScheme.LIGHT_GRAY_COLOR));
-			}
-			else
-			{
-				addTask(advice, info);
-			}
+			addTask(advice, info);
 		}
-
-		content.add(Box.createVerticalStrut(12));
-		content.add(text(advice.getBankSaved() == 0
-			? "Open your bank once so the must-have check and gear finder know what you own. Until then they only see what you carry."
-			: "Bank checked " + new SimpleDateFormat("d MMM HH:mm", Locale.ENGLISH).format(new Date(advice.getBankSaved()))
-				+ ". Open your bank to update.", ColorScheme.MEDIUM_GRAY_COLOR));
-		content.add(Box.createVerticalStrut(4));
-		content.add(text("Monster, item and prayer data: Old School RuneScape Wiki (CC BY-NC-SA 3.0), through Slayer Companion and Best Gear Setup. Damage formulas from the wiki.",
-			ColorScheme.MEDIUM_GRAY_COLOR));
 		content.revalidate();
 		content.repaint();
 	}
 
-	private JComponent taskCard(Advice advice)
+	/**
+	 * What to fight, how to pray and what it is weak to, in one card. Click it for the monster's other versions.
+	 */
+	private JComponent targetCard(Advice advice, String who, @javax.annotation.Nullable GearData.Profile profile)
 	{
-		final JPanel card = column();
-		card.setBackground(CARD);
-		card.setOpaque(true);
-		card.setBorder(BorderFactory.createCompoundBorder(
-			BorderFactory.createMatteBorder(0, 4, 0, 0, advice.isPreview() ? MAGIC : ORANGE),
-			new EmptyBorder(8, 10, 8, 8)));
-		final JLabel title = new JLabel(advice.getTaskName());
+		final int versions = advice.getInfo() == null ? 0 : advice.getInfo().getVariants().size();
+		final JPanel words = column();
+		final JLabel title = new JLabel(who);
 		title.setFont(FontManager.getRunescapeBoldFont());
 		title.setForeground(Color.WHITE);
-		card.add(left(title));
-		card.add(Box.createVerticalStrut(4));
+		title.setToolTipText(who);
+		words.add(left(title));
+		words.add(Box.createVerticalStrut(3));
 		final JPanel tags = row();
-		tags.add(advice.isPreview() ? new Pill("Looking up", MAGIC, Color.WHITE) : new Pill("Your task", ORANGE, Color.BLACK));
-		if (advice.getRemaining() > 0)
+		tags.add(advice.isPreview() ? new Pill("Looking up", MAGIC, Color.WHITE)
+			: new Pill(advice.getRemaining() > 0 ? advice.getRemaining() + " left" : "Your task", ORANGE, Color.BLACK));
+		if (versions > 1)
 		{
 			tags.add(Box.createHorizontalStrut(4));
-			tags.add(new Pill(advice.getRemaining() + " left", CHIP, Color.WHITE));
+			tags.add(new Pill((open.contains(VERSIONS) ? "- " : "+ ") + versions + " versions", CHIP, Color.WHITE));
 		}
-		card.add(left(tags));
+		words.add(left(tags));
+
+		final JPanel line = new JPanel(new BorderLayout(4, 0));
+		line.setOpaque(false);
+		line.add(words, BorderLayout.CENTER);
+		if (profile != null)
+		{
+			final JPanel prayers = row();
+			for (String prayer : profile.getPrayers())
+			{
+				prayers.add(prayerIcon(prayer, profile.getPrayers().size() > 2 ? 20 : 26));
+			}
+			line.add(prayers, BorderLayout.EAST);
+		}
+
+		final JPanel inside = column();
+		inside.add(left(line));
+		if (profile != null)
+		{
+			inside.add(Box.createVerticalStrut(3));
+			inside.add(left(plain((profile.isDragonfire() ? "Dragonfire! " : "") + "Weak to " + profile.weakestMelee()
+				+ (profile.getElement() == null ? "" : ", " + profile.getElement() + (profile.isDragonfire() ? "" : " spells")),
+				profile.isDragonfire() ? new Color(245, 160, 70) : new Color(215, 200, 180))));
+		}
+
+		final Color bar = advice.isPreview() ? MAGIC : ORANGE;
+		final JPanel card = versions > 1 ? clickable(inside, CARD, () -> toggle(VERSIONS)) : new JPanel(new BorderLayout());
+		if (versions <= 1)
+		{
+			card.setBackground(CARD);
+			card.add(inside, BorderLayout.CENTER);
+		}
+		else
+		{
+			card.setToolTipText("Click to pick another version or boss");
+		}
+		card.setBorder(BorderFactory.createCompoundBorder(
+			BorderFactory.createMatteBorder(0, 4, 0, 0, bar), new EmptyBorder(6, 8, 6, 6)));
 		return fullWidth(card);
+	}
+
+	private void toggle(String section)
+	{
+		if (!open.remove(section))
+		{
+			open.add(section);
+		}
+		render();
 	}
 
 	private void addTask(Advice advice, GearData.TaskInfo info)
 	{
 		final List<GearData.Variant> variants = info.getVariants();
 		final GearData.Variant chosen = variants.isEmpty() ? null : variants.get(advice.getVariant());
-		if (variants.size() > 1)
-		{
-			section("Versions", "click one for its own advice");
-			for (int i = 0; i < variants.size(); i++)
-			{
-				content.add(variantRow(variants.get(i), i, i == advice.getVariant()));
-				content.add(Box.createVerticalStrut(3));
-			}
-		}
-
 		final GearData.Profile profile = chosen != null ? chosen : info;
 		final String who = chosen != null ? chosen.getName() : info.getName();
-		section("Prayer", who);
-		content.add(prayerCard(profile));
 
-		section("Weakness", null);
-		content.add(weakness(profile));
-
-		if (!info.getRequired().isEmpty())
+		content.add(targetCard(advice, who, profile));
+		if (variants.size() > 1 && open.contains(VERSIONS))
 		{
-			section("Must bring", "bank, inventory and worn");
-			for (GearData.Required need : advice.getHave())
+			for (int i = 0; i < variants.size(); i++)
 			{
-				content.add(requiredRow(need, true));
-				content.add(Box.createVerticalStrut(3));
+				content.add(Box.createVerticalStrut(2));
+				content.add(variantRow(variants.get(i), i, i == advice.getVariant()));
 			}
+		}
+		if (advice.isPreview() && advice.isHasTask())
+		{
+			content.add(Box.createVerticalStrut(3));
+			content.add(button("Back to my task", CHIP, Color.WHITE, () -> plugin.lookUp(null, 0)));
+		}
+		if (!advice.getMissing().isEmpty())
+		{
+			content.add(Box.createVerticalStrut(3));
+			content.add(missingLine(advice.getMissing()));
+		}
+		content.add(Box.createVerticalStrut(5));
+		final DpsCalc.Result shown = addGear(advice, who);
+
+		content.add(Box.createVerticalStrut(6));
+		if (section(PRAYER))
+		{
+			content.add(prayerCard(profile));
+		}
+		if (!info.getRequired().isEmpty() && section(MUST_BRING))
+		{
 			for (GearData.Required need : advice.getMissing())
 			{
 				content.add(requiredRow(need, false));
 				content.add(Box.createVerticalStrut(3));
 			}
+			for (GearData.Required need : advice.getHave())
+			{
+				content.add(requiredRow(need, true));
+				content.add(Box.createVerticalStrut(3));
+			}
+		}
+		if (section(WEAKNESS))
+		{
+			content.add(weakness(profile));
+		}
+		if (shown != null && section(ITEM_NAMES))
+		{
+			for (Map.Entry<Integer, OwnedItem> item : new java.util.TreeMap<>(shown.getGear()).entrySet())
+			{
+				content.add(gearRow(item.getKey(), item.getValue(), styleColor(shown.getStyle())));
+				content.add(Box.createVerticalStrut(2));
+			}
+		}
+		if (section(ABOUT))
+		{
+			addAbout(advice);
 		}
 
-		addGear(advice, who);
 		content.add(Box.createVerticalStrut(6));
 		if (advice.isBestGearActive() && chosen != null)
 		{
 			content.add(button("Compare in Best Gear Setup", CHIP, Color.WHITE, plugin::findBestGear));
 			content.add(Box.createVerticalStrut(4));
 		}
-		content.add(button("Open on the wiki", CHIP, Color.WHITE,
-			() -> LinkBrowser.browse(WIKI + URLEncoder.encode(who, StandardCharsets.UTF_8))));
+		content.add(button("Open on the wiki", CHIP, Color.WHITE, () -> openWiki(who)));
 	}
 
-	private void addGear(Advice advice, String who)
+	private static void openWiki(String page)
 	{
-		section("Best gear you own", null);
+		LinkBrowser.browse(WIKI + URLEncoder.encode(page, StandardCharsets.UTF_8));
+	}
+
+	private static JComponent missingLine(List<GearData.Required> missing)
+	{
+		final String names = missing.stream().map(GearData.Required::getName).collect(java.util.stream.Collectors.joining(", "));
+		final JPanel line = new JPanel(new BorderLayout());
+		line.setBackground(blend(BAD, CARD, 0.35));
+		line.setBorder(new EmptyBorder(4, 8, 4, 6));
+		line.add(text("Missing: " + names, Color.WHITE, 145), BorderLayout.CENTER);
+		return fullWidth(line);
+	}
+
+	private void addAbout(Advice advice)
+	{
+		content.add(text("Worked out from your real levels" + (advice.getBoosts() == Boosts.NONE ? " with no boosts"
+			: advice.getBoosts() == Boosts.POTIONS ? " with potion boosts" : " with potions and the best offensive prayer")
+			+ " (change it in the plugin settings), as if on task. Not counted: special attacks, Void, set effects"
+			+ " and most unique weapon effects.", ColorScheme.LIGHT_GRAY_COLOR, 145));
+		content.add(Box.createVerticalStrut(4));
+		content.add(text(advice.getBankSaved() == 0
+			? "Open your bank once so the must-have check and gear finder know what you own. Until then they only see what you carry."
+			: "Bank checked " + new SimpleDateFormat("d MMM HH:mm", Locale.ENGLISH).format(new Date(advice.getBankSaved()))
+				+ ". Open your bank to update.", ColorScheme.LIGHT_GRAY_COLOR, 145));
+		content.add(Box.createVerticalStrut(4));
+		content.add(text("Monster, item and prayer data: Old School RuneScape Wiki (CC BY-NC-SA 3.0), through Slayer Companion and"
+			+ " Best Gear Setup. Damage formulas from the wiki.", ColorScheme.LIGHT_GRAY_COLOR, 145));
+	}
+
+	/**
+	 * @return the outfit that is shown, or null when there is none
+	 */
+	@javax.annotation.Nullable
+	private DpsCalc.Result addGear(Advice advice, String who)
+	{
 		final Map<CombatStyle, DpsCalc.Result> gear = advice.getGear();
 		if (advice.isGearLoading() || gear == null)
 		{
-			content.add(text("Working out the best gear you own\u2026", ColorScheme.LIGHT_GRAY_COLOR));
-			return;
+			final JLabel wait = plain("Working out your best gear\u2026", ColorScheme.LIGHT_GRAY_COLOR);
+			wait.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+			final JPanel box = new JPanel(new BorderLayout());
+			box.setBackground(CARD);
+			// As tall as the outfit, so the panel doesn't jump when it is ready
+			box.setPreferredSize(new Dimension(0, EquipmentView.HEIGHT + 60));
+			box.add(wait, BorderLayout.CENTER);
+			content.add(fullWidth(box));
+			return null;
+		}
+		if (advice.getBankSaved() == 0)
+		{
+			content.add(text("Open your bank once so I know what you own.", ORANGE, 145));
+			content.add(Box.createVerticalStrut(4));
 		}
 		if (gear.isEmpty())
 		{
-			content.add(text(advice.getBankSaved() == 0
-				? "Open your bank once so the gear finder knows what you own."
-				: "No weapon you own and can wield was found.", ColorScheme.LIGHT_GRAY_COLOR));
-			return;
+			content.add(text("None of the weapons you own and can wield work here.", ColorScheme.LIGHT_GRAY_COLOR, 145));
+			return null;
 		}
 
 		// Keep the player's chosen tab while it still has an outfit, else show the style with the most damage
@@ -301,28 +422,41 @@ class GearPanel extends JPanel
 
 		final DpsCalc.Result shown = gear.get(shownStyle);
 		final Color accent = styleColor(shownStyle);
-		final JPanel stats = new JPanel(new java.awt.GridLayout(2, 2, 3, 3));
+		final String how = (shownStyle == CombatStyle.MAGIC ? "Cast " : "") + shown.getHow();
+		final long wearing = shown.getGear().values().stream().filter(i -> advice.getWorn().contains(i.getId())).count();
+
+		// Names the item under the mouse, otherwise how to attack
+		final JLabel line = plain(how, Color.WHITE);
+		final JLabel count = plain("wearing " + wearing + "/" + shown.getGear().size(),
+			wearing == shown.getGear().size() ? GOOD : ColorScheme.LIGHT_GRAY_COLOR);
+		count.setToolTipText("Items with a green frame are already on you");
+
+		final JPanel stats = new JPanel(new java.awt.GridLayout(4, 1, 0, 3));
 		stats.setOpaque(false);
-		stats.add(chip("Damage per sec", String.format(Locale.ENGLISH, "%.2f", shown.getDps()), accent));
+		stats.add(chip("Damage/sec", String.format(Locale.ENGLISH, "%.2f", shown.getDps()), accent));
 		stats.add(chip("Max hit", String.valueOf(shown.getMaxHit()), accent));
 		stats.add(chip("Hit chance", Math.round(shown.getAccuracy() * 100) + "%", accent));
-		stats.add(chip("Attack speed", String.format(Locale.ENGLISH, "%.1fs", shown.getSpeed() * 0.6), accent));
-		content.add(fullWidth(stats));
-		content.add(Box.createVerticalStrut(4));
-		content.add(text((shownStyle == CombatStyle.MAGIC ? "Cast: " : "Style: ") + shown.getHow(), Color.WHITE));
-		content.add(Box.createVerticalStrut(4));
+		stats.add(chip("Speed", String.format(Locale.ENGLISH, "%.1fs", shown.getSpeed() * 0.6), accent));
 
-		for (Map.Entry<Integer, OwnedItem> worn : new java.util.TreeMap<>(shown.getGear()).entrySet())
+		final JPanel outfit = new JPanel(new BorderLayout(5, 0));
+		outfit.setOpaque(false);
+		outfit.add(new EquipmentView(shown.getGear(), advice.getWorn(), accent, itemManager, item ->
 		{
-			content.add(gearRow(worn.getKey(), worn.getValue(), accent));
-			content.add(Box.createVerticalStrut(2));
-		}
+			line.setText(item == null ? how : item.getName());
+			line.setForeground(item == null ? Color.WHITE : ORANGE);
+			count.setVisible(item == null);
+		}, item -> openWiki(item.getName())), BorderLayout.WEST);
+		outfit.add(stats, BorderLayout.CENTER);
+		content.add(fullWidth(outfit));
 
-		content.add(Box.createVerticalStrut(4));
-		content.add(text("Worked out from your real levels" + (advice.getBoosts() == Boosts.NONE ? " with no boosts"
-				: advice.getBoosts() == Boosts.POTIONS ? " with potion boosts" : " with potions and the best offensive prayer")
-				+ " (change it in the plugin settings), as if on task. Not counted: special attacks, Void, set effects"
-				+ " and most unique weapon effects.", ColorScheme.MEDIUM_GRAY_COLOR));
+		final JPanel bottom = new JPanel(new BorderLayout(4, 0));
+		bottom.setBackground(CARD);
+		bottom.setBorder(new EmptyBorder(3, 7, 3, 7));
+		bottom.add(line, BorderLayout.CENTER);
+		bottom.add(count, BorderLayout.EAST);
+		content.add(Box.createVerticalStrut(3));
+		content.add(fullWidth(bottom));
+		return shown;
 	}
 
 	private JComponent styleTab(CombatStyle style, DpsCalc.Result result, boolean selected, boolean best, String who)
@@ -343,7 +477,7 @@ class GearPanel extends JPanel
 		{
 			final JPanel off = new JPanel(new BorderLayout());
 			off.setBackground(CARD);
-			off.setBorder(new EmptyBorder(5, 4, 5, 4));
+			off.setBorder(new EmptyBorder(3, 4, 3, 4));
 			off.add(inside, BorderLayout.CENTER);
 			off.setToolTipText("You don't own a " + style.getLabel().toLowerCase(Locale.ENGLISH) + " weapon you can use");
 			return off;
@@ -352,11 +486,10 @@ class GearPanel extends JPanel
 		{
 			shownStyle = style;
 			styleFor = who;
-			if (lastAdvice != null)
-			{
-				show(lastAdvice);
-			}
+			render();
 		});
+		tab.setBorder(new EmptyBorder(3, 4, 3, 4));
+		fullWidth(tab);
 		tab.setToolTipText(style.getLabel() + ": " + String.format(Locale.ENGLISH, "%.2f", result.getDps()) + " damage per second"
 			+ (best ? ", the most of your styles" : ""));
 		return tab;
@@ -449,7 +582,13 @@ class GearPanel extends JPanel
 		}
 		line.add(side, BorderLayout.EAST);
 
-		final JPanel panel = clickable(line, selected ? SELECTED : CARD, () -> plugin.selectVariant(index));
+		final JPanel panel = clickable(line, selected ? SELECTED : CARD, () ->
+		{
+			// Fold the list away again, so the gear is back in view
+			open.remove(VERSIONS);
+			plugin.selectVariant(index);
+			render();
+		});
 		panel.setBorder(BorderFactory.createCompoundBorder(
 			BorderFactory.createMatteBorder(0, 3, 0, 0, selected ? ORANGE : (variant.isBoss() ? BOSS : CARD)),
 			new EmptyBorder(5, 7, 5, 6)));
@@ -593,20 +732,25 @@ class GearPanel extends JPanel
 		return icon;
 	}
 
-	private void section(String name, String detail)
+	/**
+	 * Adds a heading that folds its section open or closed
+	 *
+	 * @return whether the section is open
+	 */
+	private boolean section(String name)
 	{
-		content.add(Box.createVerticalStrut(12));
-		final JPanel line = row();
-		final JLabel label = new JLabel(name.toUpperCase(Locale.ENGLISH));
-		label.setFont(FontManager.getRunescapeSmallFont());
-		label.setForeground(ORANGE);
-		line.add(label);
-		if (detail != null)
+		final boolean isOpen = open.contains(name);
+		final JPanel line = new JPanel(new BorderLayout());
+		line.setOpaque(false);
+		line.add(plain(name, isOpen ? ORANGE : Color.WHITE), BorderLayout.CENTER);
+		line.add(plain(isOpen ? "-" : "+", ORANGE), BorderLayout.EAST);
+		content.add(Box.createVerticalStrut(3));
+		content.add(clickable(line, TAB, () -> toggle(name)));
+		if (isOpen)
 		{
-			line.add(plain("  " + detail, ColorScheme.MEDIUM_GRAY_COLOR));
+			content.add(Box.createVerticalStrut(3));
 		}
-		content.add(left(line));
-		content.add(Box.createVerticalStrut(4));
+		return isOpen;
 	}
 
 	static JButton button(String text, Color background, Color foreground, Runnable action)
@@ -665,7 +809,7 @@ class GearPanel extends JPanel
 		}
 	}
 
-	private static Color blend(Color a, Color b, double amount)
+	static Color blend(Color a, Color b, double amount)
 	{
 		return new Color(
 			(int) (a.getRed() * amount + b.getRed() * (1 - amount)),

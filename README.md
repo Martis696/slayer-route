@@ -32,15 +32,16 @@ A RuneLite plugin for Slayer, all in one side panel:
 
 ## Gear tab
 
-- **Versions:** every version of the task's monster, bosses last. Click one for its own advice.
-- **Prayer:** which protection prayer to use, from hand-reviewed advice based on the wiki.
-- **Weakness:** the melee type and spell element it is weakest to, its max hit and hitpoints, and dragonfire.
-- **Must bring:** items the task needs, marked Have or Missing from your bank, inventory and worn items.
+- **Gear first:** the outfit is laid out like the game's worn equipment tab, so it fits on screen without scrolling. A green frame means you already wear the item. Point at an item for its name, or click it for the wiki.
+- **Monster card:** kills left, protection prayer and weakness at a glance. Click it to pick another version or boss.
+- **Foldable sections:** prayer tips, must-bring items, full weakness, the item list and how the numbers are worked out. Items you are missing are always shown in red above the gear.
 - **Best gear you own:** the outfit with the most damage per second for melee, ranged and magic, worked out with the wiki's damage formulas from your real levels and everything you own. It counts the Slayer helmet (as if on task), salve amulets, dragon hunter weapons, Arclight, keris, leaf-bladed weapons and elemental weaknesses, skips gear you can't wear, and keeps must-wear items like earmuffs or an anti-dragon shield. Not counted yet: special attacks, Void and other set effects, and most unique weapon effects. **Assume boosts** in the settings adds potions, or potions and prayers.
 - Open your bank once so it knows what you own. Search any task, monster or boss from the search bar.
 - With [Best Gear Setup](https://runelite.net/plugin-hub/show/best-gear-setup) installed you can compare there with one click.
 
 ## Low health and prayer warning
+
+Turn each sound on or off with the **Health** and **Prayer** speaker buttons at the top of the side panel.
 
 A soft chime plays when your hitpoints drop below a share of your Hitpoints level (35% by default), and a higher chime when your prayer points drop below a number (15 by default) while a prayer is on. It repeats every 10 seconds while you stay low. You can change the levels, volume and repeat, warn only on a Slayer task, or also send a RuneLite notification.
 

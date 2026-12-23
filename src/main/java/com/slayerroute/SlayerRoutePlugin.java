@@ -134,6 +134,7 @@ public class SlayerRoutePlugin extends Plugin
 		clientToolbar.addNavigation(navButton);
 		overlayManager.add(overlay);
 		updateShortestPathNotice();
+		updateSounds();
 		gearAdvisor.startUp(panel.getGear());
 		eventBus.register(gearAdvisor);
 		eventBus.register(lowStatWarning);
@@ -227,7 +228,38 @@ public class SlayerRoutePlugin extends Plugin
 		if (SlayerRouteConfig.GROUP.equals(event.getGroup()))
 		{
 			clientThread.invoke(this::updatePanel);
+			updateSounds();
 		}
+	}
+
+	/**
+	 * Show in the panel which warning sounds are on
+	 */
+	private void updateSounds()
+	{
+		final SlayerRoutePanel target = panel;
+		if (target != null)
+		{
+			final boolean health = config.lowHealthWarning();
+			final boolean prayer = config.lowPrayerWarning();
+			SwingUtilities.invokeLater(() -> target.setSounds(health, prayer));
+		}
+	}
+
+	/**
+	 * Can be called from any thread.
+	 */
+	void toggleHealthSound()
+	{
+		configManager.setConfiguration(SlayerRouteConfig.GROUP, SlayerRouteConfig.LOW_HEALTH, !config.lowHealthWarning());
+	}
+
+	/**
+	 * Can be called from any thread.
+	 */
+	void togglePrayerSound()
+	{
+		configManager.setConfiguration(SlayerRouteConfig.GROUP, SlayerRouteConfig.LOW_PRAYER, !config.lowPrayerWarning());
 	}
 
 	@Subscribe

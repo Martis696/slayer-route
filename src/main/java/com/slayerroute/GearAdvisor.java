@@ -342,7 +342,9 @@ public class GearAdvisor
 		final List<GearData.Required> required = info == null ? List.of() : info.getRequired();
 		final Set<Integer> owned = new LinkedHashSet<>(savedBank());
 		carried(owned, InventoryID.INV);
-		carried(owned, InventoryID.WORN);
+		final Set<Integer> worn = new LinkedHashSet<>();
+		carried(worn, InventoryID.WORN);
+		owned.addAll(worn);
 		final List<GearData.Required> missing = GearData.missing(required, owned, this::name);
 		final List<GearData.Required> have = required.stream().filter(r -> !missing.contains(r)).collect(Collectors.toList());
 		final int shownVariant = info == null || info.getVariants().isEmpty() ? 0 : Math.min(variant, info.getVariants().size() - 1);
@@ -352,7 +354,7 @@ public class GearAdvisor
 		final Map<CombatStyle, DpsCalc.Result> best = info == null ? Map.of() : bestGear(info, shownVariant, owned, have, boosts);
 		final Advice advice = new Advice(shownName(), info, preview != null, preview == null && task != null ? task.getRemaining() : 0,
 			shownVariant, have, missing, saved == null ? 0 : saved, bestGear.isActive(), task != null, best,
-			info != null && best == null, boosts);
+			info != null && best == null, boosts, worn);
 		SwingUtilities.invokeLater(() -> target.show(advice));
 	}
 
