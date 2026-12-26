@@ -46,7 +46,8 @@ A RuneLite plugin for Slayer, all in one side panel:
 
 - **Gear first:** the outfit is laid out like the game's worn equipment tab, so it fits on screen without scrolling. A green frame means you already wear the item. Point at an item for its name, or click it for the wiki.
 - **Monster card:** kills left, protection prayer and weakness at a glance. Click it to pick another version or boss.
-- **Foldable sections:** prayer tips, must-bring items, full weakness, the item list and how the numbers are worked out. Items you are missing are always shown in red above the gear.
+- **Must-bring items:** always shown right under the gear, marked "Have" or "Missing".
+- **Foldable sections:** prayer tips, full weakness, the item list and how the numbers are worked out. Items you are missing are always shown in red above the gear.
 - **Best gear you own:** the outfit with the most damage per second for melee, ranged and magic, worked out with the wiki's damage formulas from your real levels and everything you own. It counts the Slayer helmet (as if on task), salve amulets, Void, crystal, obsidian and Inquisitor's sets, the twisted bow, scythe and Osmumten's fang, dragon, demon and kalphite weapons, leaf-bladed weapons and elemental weaknesses. It skips gear you can't wear or that doesn't work on the monster, and keeps must-wear items like earmuffs or an anti-dragon shield. Not counted: special attacks, enchanted bolt effects and effects that build up. **Assume boosts** in the settings adds potions, or potions and prayers.
 - **Supplies:** potions, food, antifire and a cannon where the place allows one, with what you already have marked.
 - **What should I buy next?** Compares gear on the Grand Exchange with what you own, for this monster or for the tasks you do most. It shows the best value and the biggest boost, the price, and a quest you still need. You can set a budget in the settings. Prices are RuneLite's, and for untradeable gear they are the price of its parts.
@@ -64,7 +65,7 @@ The advice is a guide based on the wiki's task tables. Your gear and goals can m
 
 ## Warning sounds
 
-Turn each sound on or off with the **HP**, **Prayer** and **Boss** speaker buttons at the top of the side panel. **Boss** is for superior Slayer monsters.
+Turn each sound on or off with the **HP**, **Prayer** and **Superior** speaker buttons at the top of the side panel. **Superior** is the alarm for superior Slayer monsters.
 
 A soft chime plays when your hitpoints drop below a share of your Hitpoints level (35% by default), and a higher chime when your prayer points drop below a number (15 by default) while a prayer is on. It repeats every 10 seconds while you stay low. You can change the levels, volume and repeat, warn only on a Slayer task, or also send a RuneLite notification.
 

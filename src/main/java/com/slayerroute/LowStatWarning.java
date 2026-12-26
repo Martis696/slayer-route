@@ -15,7 +15,6 @@ import net.runelite.api.events.GameTick;
 import net.runelite.client.Notifier;
 import net.runelite.client.audio.AudioPlayer;
 import net.runelite.client.eventbus.Subscribe;
-import net.runelite.client.util.Text;
 
 /**
  * Plays a soft sound when health or prayer gets low or a superior appears, so someone who looked away has time to react. Registered on the
@@ -28,7 +27,6 @@ class LowStatWarning
 	static final String HEALTH_SOUND = "low_health.wav";
 	static final String PRAYER_SOUND = "low_prayer.wav";
 	static final String SUPERIOR_SOUND = "superior.wav";
-	private static final String SUPERIOR_MESSAGE = "A superior foe has appeared";
 
 	@Inject
 	private Client client;
@@ -70,8 +68,9 @@ class LowStatWarning
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
 	{
-		if (event.getType() == ChatMessageType.GAMEMESSAGE && config.superiorSound()
-			&& Text.removeTags(event.getMessage()).startsWith(SUPERIOR_MESSAGE))
+		// Only messages from the game itself, so nobody can set it off by typing the text
+		final boolean fromGame = event.getType() == ChatMessageType.GAMEMESSAGE || event.getType() == ChatMessageType.SPAM;
+		if (fromGame && config.superiorSound() && WarningAlarm.isSuperiorMessage(event.getMessage()))
 		{
 			warn(SUPERIOR_SOUND, "A superior has appeared!");
 		}

@@ -248,7 +248,7 @@ public interface SlayerRouteConfig extends Config
 
 	@ConfigItem(
 		keyName = SUPERIOR,
-		name = "Superior sound",
+		name = "Superior alarm",
 		description = "Play a sound when a superior Slayer monster appears. Off also stops its notification.",
 		position = 23,
 		section = warningSection

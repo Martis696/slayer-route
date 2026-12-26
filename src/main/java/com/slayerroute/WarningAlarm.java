@@ -5,6 +5,8 @@ package com.slayerroute;
  */
 class WarningAlarm
 {
+	private static final String SUPERIOR_MESSAGE = "A superior foe has appeared";
+
 	private boolean low;
 	private long lastPlayed;
 
@@ -27,6 +29,15 @@ class WarningAlarm
 			return true;
 		}
 		return false;
+	}
+
+	/**
+	 * Whether a game message says that a superior appeared. The game puts a colour code in front of the text, such as
+	 * "@mes_hl_red@".
+	 */
+	static boolean isSuperiorMessage(String message)
+	{
+		return message.contains(SUPERIOR_MESSAGE);
 	}
 
 	void reset()

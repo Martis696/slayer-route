@@ -76,7 +76,7 @@ class SlayerRoutePanel extends PluginPanel
 		gear.setUsualTasks(() -> TaskTracker.usual(tasks.getRows(), 8));
 		healthSound = new SoundToggle("HP", "health", new Color(215, 70, 60), plugin::toggleHealthSound);
 		prayerSound = new SoundToggle("Prayer", "prayer", new Color(70, 185, 205), plugin::togglePrayerSound);
-		superiorSound = new SoundToggle("Boss", "superior", new Color(165, 95, 215), plugin::toggleSuperiorSound);
+		superiorSound = new SoundToggle("Superior", "superior", new Color(165, 95, 215), plugin::toggleSuperiorSound);
 		setLayout(new BorderLayout());
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
@@ -135,7 +135,7 @@ class SlayerRoutePanel extends PluginPanel
 		};
 		banner.setOpaque(false);
 		banner.setBorder(new EmptyBorder(6, 9, 8, 6));
-		banner.add(new JLabel(new ImageIcon(ImageUtil.resizeImage(icon, 28, 28))), BorderLayout.WEST);
+		banner.add(new JLabel(new ImageIcon(ImageUtil.resizeImage(icon, 24, 24))), BorderLayout.WEST);
 		final JPanel words = column();
 		final JLabel title = new JLabel("Marti's Slayer Route");
 		title.setFont(FontManager.getRunescapeBoldFont());
@@ -144,9 +144,9 @@ class SlayerRoutePanel extends PluginPanel
 		words.add(Box.createVerticalStrut(3));
 		final JPanel sounds = GearPanel.row();
 		sounds.add(healthSound);
-		sounds.add(Box.createHorizontalStrut(3));
+		sounds.add(Box.createHorizontalStrut(2));
 		sounds.add(prayerSound);
-		sounds.add(Box.createHorizontalStrut(3));
+		sounds.add(Box.createHorizontalStrut(2));
 		sounds.add(superiorSound);
 		words.add(left(sounds));
 		banner.add(words, BorderLayout.CENTER);

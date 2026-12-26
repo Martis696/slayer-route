@@ -41,4 +41,13 @@ public class LowStatWarningTest
 		assertTrue(WarningAlarm.class.getResource("low_prayer.wav") != null);
 		assertTrue(WarningAlarm.class.getResource("superior.wav") != null);
 	}
+
+	@Test
+	public void hearsTheSuperiorMessage()
+	{
+		// As the game sends it, colour code included
+		assertTrue(WarningAlarm.isSuperiorMessage("@mes_hl_red@A superior foe has appeared...</col>"));
+		assertTrue(WarningAlarm.isSuperiorMessage("A superior foe has appeared..."));
+		assertFalse(WarningAlarm.isSuperiorMessage("That is not your superior creature."));
+	}
 }

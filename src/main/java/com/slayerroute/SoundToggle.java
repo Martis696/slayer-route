@@ -30,7 +30,7 @@ class SoundToggle extends JLabel
 		this.name = name;
 		this.fill = fill;
 		setFont(FontManager.getRunescapeSmallFont());
-		setBorder(new EmptyBorder(2, 5 + SPEAKER, 2, 5));
+		setBorder(new EmptyBorder(2, 3 + SPEAKER, 2, 4));
 		setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		addMouseListener(new MouseAdapter()
 		{
@@ -47,7 +47,7 @@ class SoundToggle extends JLabel
 	{
 		this.on = on;
 		setForeground(on ? Color.WHITE : new Color(160, 155, 160));
-		setToolTipText((name.equals("superior") ? "Superior" : "Low " + name) + " sound is " + (on ? "on. Click to turn it off." : "off. Click to turn it on."));
+		setToolTipText((name.equals("superior") ? "Superior alarm" : "Low " + name + " sound") + " is " + (on ? "on. Click to turn it off." : "off. Click to turn it on."));
 		repaint();
 	}
 
@@ -61,16 +61,16 @@ class SoundToggle extends JLabel
 
 		final int middle = getHeight() / 2;
 		g2.setColor(getForeground());
-		g2.fillPolygon(new int[]{5, 8, 12, 12, 8, 5}, new int[]{middle - 2, middle - 2, middle - 5, middle + 5, middle + 2, middle + 2}, 6);
+		g2.fillPolygon(new int[]{3, 6, 10, 10, 6, 3}, new int[]{middle - 2, middle - 2, middle - 5, middle + 5, middle + 2, middle + 2}, 6);
 		g2.setStroke(new BasicStroke(1.4f));
 		if (on)
 		{
-			g2.drawArc(9, middle - 4, 8, 8, -50, 100);
+			g2.drawArc(7, middle - 4, 8, 8, -50, 100);
 		}
 		else
 		{
 			g2.setColor(new Color(235, 90, 80));
-			g2.drawLine(4, middle + 5, 16, middle - 5);
+			g2.drawLine(2, middle + 5, 14, middle - 5);
 		}
 		g2.dispose();
 		super.paintComponent(g);

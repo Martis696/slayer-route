@@ -316,13 +316,12 @@ class GearPanel extends JPanel
 		content.add(Box.createVerticalStrut(5));
 		final DpsCalc.Result shown = addGear(advice, who);
 
-		content.add(Box.createVerticalStrut(6));
-		if (section(PRAYER))
+		// Always open, as a task can fail without these
+		if (!info.getRequired().isEmpty())
 		{
-			content.add(prayerCard(profile));
-		}
-		if (!info.getRequired().isEmpty() && section(MUST_BRING))
-		{
+			content.add(Box.createVerticalStrut(6));
+			content.add(left(plain(MUST_BRING, ORANGE)));
+			content.add(Box.createVerticalStrut(3));
 			for (GearData.Required need : advice.getMissing())
 			{
 				content.add(requiredRow(need, false));
@@ -333,6 +332,11 @@ class GearPanel extends JPanel
 				content.add(requiredRow(need, true));
 				content.add(Box.createVerticalStrut(3));
 			}
+		}
+		content.add(Box.createVerticalStrut(3));
+		if (section(PRAYER))
+		{
+			content.add(prayerCard(profile));
 		}
 		if (section(SUPPLIES))
 		{
