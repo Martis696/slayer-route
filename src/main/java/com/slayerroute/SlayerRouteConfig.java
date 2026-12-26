@@ -170,7 +170,7 @@ public interface SlayerRouteConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "bankHighlight",
+		keyName = "bankOutline",
 		name = "Highlight gear in the bank",
 		description = "Outline the best gear for your task, and its must-bring items, while your bank is open",
 		position = 12,
@@ -178,7 +178,7 @@ public interface SlayerRouteConfig extends Config
 	)
 	default boolean bankHighlight()
 	{
-		return true;
+		return false;
 	}
 
 	@Range(max = 10_000)

@@ -238,7 +238,7 @@ public class GearAdvisor
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (SlayerRouteConfig.GROUP.equals(event.getGroup()) && ("boosts".equals(event.getKey()) || "bankHighlight".equals(event.getKey())))
+		if (SlayerRouteConfig.GROUP.equals(event.getGroup()) && ("boosts".equals(event.getKey()) || "bankOutline".equals(event.getKey())))
 		{
 			clientThread.invoke(this::update);
 		}

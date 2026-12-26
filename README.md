@@ -5,7 +5,7 @@ A RuneLite plugin for Slayer, all in one side panel:
 - **Route:** shows the way to your Slayer task, and to your Slayer master when the task is done.
 - **Gear:** the protection prayer, weakness, must-bring items and the best gear you own for your task, or any monster you search.
 - **Tasks:** whether a task is worth doing, which task to pick from Mortimer, and your own XP and kills per hour.
-- **Bank:** outlines the best gear for your task while your bank is open.
+- **Bank:** can outline the best gear for your task while your bank is open (off by default).
 - **Sounds:** a soft sound before your health or prayer runs out, or when a superior appears, for when you look away.
 
 | Route | Gear | Tasks |
@@ -50,7 +50,7 @@ A RuneLite plugin for Slayer, all in one side panel:
 - **Best gear you own:** the outfit with the most damage per second for melee, ranged and magic, worked out with the wiki's damage formulas from your real levels and everything you own. It counts the Slayer helmet (as if on task), salve amulets, Void, crystal, obsidian and Inquisitor's sets, the twisted bow, scythe and Osmumten's fang, dragon, demon and kalphite weapons, leaf-bladed weapons and elemental weaknesses. It skips gear you can't wear or that doesn't work on the monster, and keeps must-wear items like earmuffs or an anti-dragon shield. Not counted: special attacks, enchanted bolt effects and effects that build up. **Assume boosts** in the settings adds potions, or potions and prayers.
 - **Supplies:** potions, food, antifire and a cannon where the place allows one, with what you already have marked.
 - **What should I buy next?** Compares gear on the Grand Exchange with what you own, for this monster or for the tasks you do most. It shows the best value and the biggest boost, the price, and a quest you still need. You can set a budget in the settings. Prices are RuneLite's, and for untradeable gear they are the price of its parts.
-- **In your bank:** the best outfit for the style you are looking at has a coloured outline, and must-bring items an orange one. Turn it off in the settings.
+- **In your bank:** turn on "Highlight gear in the bank" in the settings to give the best outfit for the style you are looking at a coloured outline, and must-bring items an orange one.
 - Open your bank once so it knows what you own. Search any task, monster or boss from the search bar.
 - With [Best Gear Setup](https://runelite.net/plugin-hub/show/best-gear-setup) installed you can compare there with one click.
 
