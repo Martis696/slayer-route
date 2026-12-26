@@ -33,6 +33,7 @@ import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.PluginChanged;
+import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
@@ -104,6 +105,9 @@ public class SlayerRoutePlugin extends Plugin
 	private LowStatWarning lowStatWarning;
 
 	@Inject
+	private ItemManager itemManager;
+
+	@Inject
 	private TaskTracker taskTracker;
 
 	@Inject
@@ -137,7 +141,7 @@ public class SlayerRoutePlugin extends Plugin
 	{
 		places = Places.load(gson);
 		icon = ImageUtil.loadImageResource(SlayerRoutePlugin.class, "icon.png");
-		panel = new SlayerRoutePanel(this, gearAdvisor.createPanel(), TaskAdvice.load(gson), icon);
+		panel = new SlayerRoutePanel(this, gearAdvisor.createPanel(), TaskAdvice.load(gson), itemManager);
 		navButton = NavigationButton.builder()
 			.tooltip("Marti's Slayer Route")
 			.icon(icon)

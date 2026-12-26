@@ -1,182 +1,124 @@
 package com.slayerroute;
 
-import java.awt.BasicStroke;
-import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.GradientPaint;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 import net.runelite.client.game.ItemManager;
-import net.runelite.client.ui.FontManager;
 
 /**
- * An outfit laid out like the game's worn equipment tab, so all of it fits on screen at once. Items you already wear
- * have a green frame.
+ * An outfit in two rows of round slots, so all of it fits on screen at once. Items you already wear have a green ring.
  */
 class EquipmentView extends JPanel
 {
-	private static final int SLOT_WIDTH = 38;
-	private static final int SLOT_HEIGHT = 34;
-	private static final int GAP = 3;
-	private static final int PADDING = 4;
-	static final int WIDTH = SLOT_WIDTH * 3 + GAP * 2 + PADDING * 2;
-	static final int HEIGHT = SLOT_HEIGHT * 5 + GAP * 4 + PADDING * 2;
-	/**
-	 * Slot, column, row
-	 */
-	private static final int[][] PLACES = {
-		{0, 1, 0},
-		{1, 0, 1}, {2, 1, 1}, {13, 2, 1},
-		{3, 0, 2}, {4, 1, 2}, {5, 2, 2},
-		{7, 1, 3},
-		{9, 0, 4}, {10, 1, 4}, {12, 2, 4},
-	};
+	private static final int LARGEST_SLOT = 36;
+	private static final int SMALLEST_GAP = 2;
+	private static final int ROW_GAP = 5;
+	static final int HEIGHT = LARGEST_SLOT * 2 + ROW_GAP;
+	private static final int[] BOTTOM = {2, 1, 9, 10, 12};
 
-	private final Color accent;
+	private final List<Look.Round> top = new ArrayList<>();
+	private final List<Look.Round> bottom = new ArrayList<>();
 
 	/**
 	 * @param worn    ids of the items the player wears now
 	 * @param hovered told the item under the mouse, or null when the mouse leaves it
 	 * @param clicked told the item that was clicked
 	 */
-	EquipmentView(Map<Integer, OwnedItem> gear, Set<Integer> worn, Color accent, ItemManager itemManager,
-		Consumer<OwnedItem> hovered, Consumer<OwnedItem> clicked)
+	EquipmentView(Map<Integer, OwnedItem> gear, Set<Integer> worn, ItemManager itemManager, Consumer<OwnedItem> hovered,
+		Consumer<OwnedItem> clicked)
 	{
-		this.accent = accent;
 		setLayout(null);
 		setOpaque(false);
-		final Dimension size = new Dimension(WIDTH, HEIGHT);
-		setPreferredSize(size);
-		setMinimumSize(size);
-		setMaximumSize(size);
+		setPreferredSize(new Dimension(0, HEIGHT));
 
 		final OwnedItem weapon = gear.get(DpsCalc.WEAPON);
-		for (int[] place : PLACES)
+		final boolean noShield = gear.get(DpsCalc.SHIELD) == null && weapon != null && weapon.isTwoHanded();
+		final boolean ammo = gear.get(DpsCalc.AMMO) != null;
+		addSlot(top, DpsCalc.WEAPON, gear, worn, itemManager, hovered, clicked, null);
+		if (ammo)
 		{
-			final OwnedItem item = gear.get(place[0]);
-			final boolean blocked = place[0] == DpsCalc.SHIELD && item == null && weapon != null && weapon.isTwoHanded();
-			final Slot slot = new Slot(item, item != null && worn.contains(item.getId()));
-			slot.setBounds(x(place[1]), y(place[2]), SLOT_WIDTH, SLOT_HEIGHT);
-			if (item == null)
-			{
-				slot.setText(blocked ? "2h" : GearPanel.slotName(place[0]));
-				slot.setToolTipText(blocked ? "Two-handed weapon" : GearPanel.slotName(place[0]) + ": nothing you own helps here");
-			}
-			else
-			{
-				itemManager.getImage(item.getId()).addTo(slot);
-				slot.setToolTipText(GearPanel.slotName(place[0]) + ": " + item.getName()
-					+ (worn.contains(item.getId()) ? " (wearing it)" : "") + ". Click for the wiki.");
-				slot.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-				slot.addMouseListener(new MouseAdapter()
-				{
-					@Override
-					public void mouseClicked(MouseEvent e)
-					{
-						clicked.accept(item);
-					}
-
-					@Override
-					public void mouseEntered(MouseEvent e)
-					{
-						slot.setHover(true);
-						hovered.accept(item);
-					}
-
-					@Override
-					public void mouseExited(MouseEvent e)
-					{
-						slot.setHover(false);
-						hovered.accept(null);
-					}
-				});
-			}
-			add(slot);
+			addSlot(top, DpsCalc.AMMO, gear, worn, itemManager, hovered, clicked, null);
+		}
+		// Ammunition takes the shield's spot with a two-handed weapon, so there are five in a row
+		if (!ammo || !noShield)
+		{
+			addSlot(top, DpsCalc.SHIELD, gear, worn, itemManager, hovered, clicked, noShield ? "2h" : null);
+		}
+		addSlot(top, 0, gear, worn, itemManager, hovered, clicked, null);
+		addSlot(top, 4, gear, worn, itemManager, hovered, clicked, null);
+		addSlot(top, 7, gear, worn, itemManager, hovered, clicked, null);
+		for (int slot : BOTTOM)
+		{
+			addSlot(bottom, slot, gear, worn, itemManager, hovered, clicked, null);
 		}
 	}
 
-	private static int x(int column)
+	private void addSlot(List<Look.Round> row, int place, Map<Integer, OwnedItem> gear, Set<Integer> worn, ItemManager itemManager,
+		Consumer<OwnedItem> hovered, Consumer<OwnedItem> clicked, @Nullable String blocked)
 	{
-		return PADDING + column * (SLOT_WIDTH + GAP);
-	}
+		final OwnedItem item = gear.get(place);
+		final boolean wearing = item != null && worn.contains(item.getId());
+		final Look.Round slot = new Look.Round(LARGEST_SLOT, wearing, false);
+		if (item == null)
+		{
+			slot.setText(blocked != null ? blocked : GearPanel.slotName(place));
+			slot.setToolTipText(blocked != null ? "Two-handed weapon" : GearPanel.slotName(place) + ": nothing you own helps here");
+		}
+		else
+		{
+			itemManager.getImage(item.getId()).addTo(slot);
+			slot.setToolTipText(GearPanel.slotName(place) + ": " + item.getName() + (wearing ? " (wearing it)" : "") + ". Click for the wiki.");
+			slot.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			slot.addMouseListener(new MouseAdapter()
+			{
+				@Override
+				public void mouseClicked(MouseEvent e)
+				{
+					clicked.accept(item);
+				}
 
-	private static int y(int row)
-	{
-		return PADDING + row * (SLOT_HEIGHT + GAP);
+				@Override
+				public void mouseEntered(MouseEvent e)
+				{
+					slot.setHover(true);
+					hovered.accept(item);
+				}
+
+				@Override
+				public void mouseExited(MouseEvent e)
+				{
+					slot.setHover(false);
+					hovered.accept(null);
+				}
+			});
+		}
+		row.add(slot);
+		add(slot);
 	}
 
 	@Override
-	protected void paintComponent(Graphics g)
+	public void doLayout()
 	{
-		final Graphics2D g2 = (Graphics2D) g.create();
-		g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-		g2.setPaint(new GradientPaint(0, 0, GearPanel.blend(accent, GearPanel.CARD, 0.45), 0, getHeight(), GearPanel.CARD));
-		g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
-
-		// Lines between the slots, like the ones in the game
-		g2.setColor(GearPanel.blend(accent, GearPanel.CARD, 0.6));
-		g2.setStroke(new BasicStroke(2));
-		final int left = x(0) + SLOT_WIDTH / 2;
-		final int middle = x(1) + SLOT_WIDTH / 2;
-		final int right = x(2) + SLOT_WIDTH / 2;
-		final int half = SLOT_HEIGHT / 2;
-		g2.drawLine(middle, y(0) + half, middle, y(4) + half);
-		g2.drawLine(left, y(1) + half, right, y(1) + half);
-		g2.drawLine(left, y(2) + half, right, y(2) + half);
-		g2.drawLine(left, y(2) + half, left, y(4) + half);
-		g2.drawLine(right, y(2) + half, right, y(4) + half);
-		g2.dispose();
+		layOut(top, 0);
+		layOut(bottom, LARGEST_SLOT + ROW_GAP);
 	}
 
-	private static class Slot extends JLabel
+	private void layOut(List<Look.Round> row, int y)
 	{
-		private static final Color FILLED = new Color(58, 54, 50);
-		private static final Color EMPTY = new Color(30, 30, 33);
-
-		@Nullable
-		private final OwnedItem item;
-		private final boolean wearing;
-		private boolean hover;
-
-		Slot(@Nullable OwnedItem item, boolean wearing)
+		final int count = row.size();
+		final int size = Math.min(LARGEST_SLOT, (getWidth() - SMALLEST_GAP * (count - 1)) / count);
+		for (int i = 0; i < count; i++)
 		{
-			this.item = item;
-			this.wearing = wearing;
-			setHorizontalAlignment(SwingConstants.CENTER);
-			setVerticalAlignment(SwingConstants.CENTER);
-			setFont(FontManager.getRunescapeSmallFont());
-			setForeground(new Color(95, 95, 100));
-		}
-
-		private void setHover(boolean hover)
-		{
-			this.hover = hover;
-			repaint();
-		}
-
-		@Override
-		protected void paintComponent(Graphics g)
-		{
-			final Graphics2D g2 = (Graphics2D) g.create();
-			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-			g2.setColor(item == null ? EMPTY : hover ? GearPanel.HOVER.brighter() : FILLED);
-			g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
-			g2.setColor(wearing ? GearPanel.GOOD : new Color(85, 80, 74));
-			g2.setStroke(new BasicStroke(wearing ? 2 : 1));
-			g2.drawRoundRect(wearing ? 1 : 0, wearing ? 1 : 0, getWidth() - (wearing ? 2 : 1), getHeight() - (wearing ? 2 : 1), 8, 8);
-			g2.dispose();
-			super.paintComponent(g);
+			final int x = (getWidth() - size) * i / (count - 1);
+			row.get(i).setBounds(x, y + (LARGEST_SLOT - size) / 2, size, size);
 		}
 	}
 }

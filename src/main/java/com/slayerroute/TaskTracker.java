@@ -64,6 +64,10 @@ class TaskTracker
 		 */
 		List<Row> rows;
 		int mortimerTasks;
+		/**
+		 * How many the task was for when it was given, 0 when not known
+		 */
+		int total;
 	}
 
 	@Inject
@@ -178,7 +182,8 @@ class TaskTracker
 		rows.sort(Comparator.comparingDouble(Row::getXpPerHour).reversed());
 		final View view = new View(task, row(task == null ? "" : task.getName(), stats.getSession()),
 			task == null ? 0 : stats.timeLeft(task.getName(), task.getRemaining()), rows,
-			client.getVarpValue(VarPlayerID.SLAYER_MORTIMER_TASKS_COMPLETED));
+			client.getVarpValue(VarPlayerID.SLAYER_MORTIMER_TASKS_COMPLETED),
+			client.getVarpValue(VarPlayerID.SLAYER_COUNT_ORIGINAL));
 		SwingUtilities.invokeLater(() -> target.show(view));
 	}
 

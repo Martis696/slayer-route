@@ -1,12 +1,7 @@
 package com.slayerroute;
 
 import static com.slayerroute.GearPanel.BAD;
-import static com.slayerroute.GearPanel.CARD;
-import static com.slayerroute.GearPanel.CHIP;
 import static com.slayerroute.GearPanel.GOOD;
-import static com.slayerroute.GearPanel.ORANGE;
-import static com.slayerroute.GearPanel.chip;
-import static com.slayerroute.GearPanel.clickable;
 import static com.slayerroute.GearPanel.column;
 import static com.slayerroute.GearPanel.fullWidth;
 import static com.slayerroute.GearPanel.left;
@@ -15,14 +10,10 @@ import static com.slayerroute.GearPanel.row;
 import static com.slayerroute.GearPanel.text;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.GridLayout;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 import javax.annotation.Nullable;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -30,9 +21,8 @@ import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
 
 /**
  * The Tasks tab: whether the task is worth doing, how fast it goes, which task to pick from Mortimer, and the player's
@@ -40,12 +30,7 @@ import net.runelite.client.ui.FontManager;
  */
 class TasksPanel extends JPanel
 {
-	private static final String MORTIMER = "Mortimer: which task to pick";
-	private static final String YOURS = "Your tasks";
-	private static final Color PURPLE = new Color(150, 90, 200);
-
 	private final TaskAdvice advice;
-	private final Set<String> open = new HashSet<>(Set.of(YOURS));
 	@Nullable
 	private TaskTracker.View view;
 
@@ -53,7 +38,7 @@ class TasksPanel extends JPanel
 	{
 		this.advice = advice;
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-		setBackground(ColorScheme.DARK_GRAY_COLOR);
+		setBackground(Look.PAPER);
 		render();
 	}
 
@@ -61,12 +46,6 @@ class TasksPanel extends JPanel
 	{
 		if (!newView.equals(view))
 		{
-			// Mortimer's list is what you need when you are about to choose one of his tasks
-			final SlayerTask before = view == null ? null : view.getTask();
-			if (before != null && newView.getTask() == null && before.getMasterId() == SlayerMaster.MORTIMER.getId())
-			{
-				open.add(MORTIMER);
-			}
 			view = newView;
 			render();
 		}
@@ -86,65 +65,59 @@ class TasksPanel extends JPanel
 		final SlayerTask task = view == null ? null : view.getTask();
 		if (task == null)
 		{
-			add(text("No Slayer task right now. Your speed at each task shows below.", ColorScheme.LIGHT_GRAY_COLOR, 145));
+			add(Look.title("No Slayer task"));
+			add(Box.createVerticalStrut(4));
+			add(text("Your speed at each task shows below.", Look.INK, 145));
 		}
 		else
 		{
-			add(taskCard(task));
-			add(Box.createVerticalStrut(5));
-			add(numbers(task));
+			addTask(task);
 		}
-
-		final Map<String, TaskTracker.Row> byKey = new HashMap<>();
-		getRows().forEach(r -> byKey.put(GearData.key(r.getName()), r));
-		if (section(MORTIMER))
-		{
-			addMortimer(byKey);
-		}
-		if (section(YOURS))
-		{
-			if (getRows().isEmpty())
-			{
-				add(text("Nothing yet. Kill a few monsters on a task and your XP and kills per hour show here.", ColorScheme.LIGHT_GRAY_COLOR, 145));
-			}
-			for (TaskTracker.Row r : getRows())
-			{
-				add(statRow(r));
-				add(Box.createVerticalStrut(2));
-			}
-		}
+		add(Box.createVerticalStrut(8));
+		addMortimer();
+		add(Box.createVerticalStrut(8));
+		addHistory();
 		add(Box.createVerticalStrut(6));
 		add(text("Advice is for the fastest XP and for money, based on the Old School RuneScape Wiki's task tables. Breaks over 5 minutes"
-			+ " don't count in your times.", ColorScheme.MEDIUM_GRAY_COLOR, 145));
+			+ " don't count in your times.", Look.MUTED, 145));
 		revalidate();
 		repaint();
 	}
 
-	private JComponent taskCard(SlayerTask task)
+	private void addTask(SlayerTask task)
 	{
 		final TaskAdvice.Entry entry = advice.find(task.getName());
-		final JPanel card = column();
-		card.setOpaque(true);
-		card.setBackground(CARD);
-		card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 4, 0, 0, ORANGE), new EmptyBorder(7, 8, 7, 6)));
-		card.add(left(bold(task.getName())));
-		card.add(Box.createVerticalStrut(3));
-		card.add(left(verdicts(task, entry)));
+		add(Look.title(task.getName()));
+		add(Box.createVerticalStrut(3));
+		add(left(verdicts(task, entry)));
 		if (entry != null && entry.getNote() != null)
 		{
-			card.add(Box.createVerticalStrut(3));
-			card.add(text(entry.getNote(), new Color(225, 225, 225), 130));
+			add(Box.createVerticalStrut(4));
+			add(text(entry.getNote(), Look.INK, 145));
 		}
 		if (task.getMasterId() == SlayerMaster.MORTIMER.getId())
 		{
-			card.add(Box.createVerticalStrut(4));
+			add(Box.createVerticalStrut(3));
 			if (entry != null && entry.getMortimerNote() != null)
 			{
-				card.add(text("Mortimer: " + entry.getMortimerNote(), new Color(205, 175, 235), 130));
+				add(text("Mortimer: " + entry.getMortimerNote(), Look.INK, 145));
 			}
-			card.add(text("Skipping his task costs 100 points, not 30.", ColorScheme.LIGHT_GRAY_COLOR, 130));
+			add(text("Skipping his task costs 100 points, not 30.", Look.MUTED, 145));
 		}
-		return fullWidth(card);
+
+		add(Box.createVerticalStrut(7));
+		final int total = view.getTotal();
+		final int done = total - task.getRemaining();
+		final boolean known = total > 0 && done >= 0;
+		add(fullWidth(Look.line(plain(known ? done + " of " + total + " killed" : task.getRemaining() + " left", Look.TITLE),
+			plain(known ? task.getRemaining() + " left" : "", Look.MUTED))));
+		if (known)
+		{
+			add(Box.createVerticalStrut(3));
+			add(Look.progress((double) done / total));
+		}
+		add(Box.createVerticalStrut(8));
+		add(numbers(task));
 	}
 
 	/**
@@ -155,21 +128,26 @@ class TasksPanel extends JPanel
 		final JPanel tags = row();
 		if (task.getMasterId() == SlayerMaster.MORTIMER.getId() && entry != null && entry.getMortimer() != null)
 		{
-			tags.add(mortimerPill(entry.getMortimer()));
+			tags.add(new Pill("Mortimer: " + tier(entry.getMortimer()).toLowerCase(Locale.ENGLISH), color(entry.getMortimer())));
 			tags.add(Box.createHorizontalStrut(4));
 		}
-		if (entry != null && entry.getXp() != null)
+		final TaskAdvice.Verdict xp = entry == null ? null : entry.getXp();
+		final TaskAdvice.Verdict money = entry == null ? null : entry.getMoney();
+		if (xp != null)
 		{
-			tags.add(pill("XP", entry.getXp()));
-			tags.add(Box.createHorizontalStrut(4));
+			tags.add(pill("XP", xp));
 		}
-		if (entry != null && entry.getMoney() != null)
+		if (money != null)
 		{
-			tags.add(pill("Money", entry.getMoney()));
+			if (xp != null)
+			{
+				tags.add(Box.createHorizontalStrut(4));
+			}
+			tags.add(pill("Money", money));
 		}
 		if (tags.getComponentCount() == 0)
 		{
-			tags.add(new Pill(task.getTargetId() == SlayerTask.BOSS_TARGET ? "Boss: slow XP" : "No advice", CHIP, Color.WHITE));
+			tags.add(new Pill(task.getTargetId() == SlayerTask.BOSS_TARGET ? "Boss: slow XP" : "No advice", Look.MUTED));
 		}
 		return tags;
 	}
@@ -179,112 +157,145 @@ class TasksPanel extends JPanel
 		switch (verdict)
 		{
 			case DO:
-				return new Pill(goal + ": do", GOOD, Color.BLACK);
+				return new Pill(goal + ": do", Look.GOOD);
 			case SKIP:
-				return new Pill(goal + ": skip", ORANGE, Color.BLACK);
+				return new Pill(goal + ": skip", Look.WARN);
 			default:
-				return new Pill(goal + ": block", BAD, Color.WHITE);
+				return new Pill(goal + ": block", Look.BAD);
 		}
 	}
 
-	private static Pill mortimerPill(TaskAdvice.MortimerPick pick)
+	private static String tier(TaskAdvice.MortimerPick pick)
 	{
 		switch (pick)
 		{
 			case BEST:
-				return new Pill("Top pick", GOOD, Color.BLACK);
+				return "Best";
 			case OK:
-				return new Pill("Fine", CHIP, Color.WHITE);
+				return "Fine";
 			case QUICK:
-				return new Pill("Quick", PURPLE, Color.WHITE);
+				return "Quick";
 			case AVOID:
-				return new Pill("Avoid", ORANGE, Color.BLACK);
+				return "Avoid";
 			default:
-				return new Pill("Avoid", BAD, Color.WHITE);
+				return "Block";
+		}
+	}
+
+	private static Color color(TaskAdvice.MortimerPick pick)
+	{
+		switch (pick)
+		{
+			case BEST:
+				return Look.GOOD;
+			case OK:
+				return Look.INK;
+			case QUICK:
+				return Look.BLUE;
+			case AVOID:
+				return Look.WARN;
+			default:
+				return Look.BAD;
 		}
 	}
 
 	private JComponent numbers(SlayerTask task)
 	{
-		final JPanel grid = new JPanel(new GridLayout(2, 2, 3, 3));
-		grid.setOpaque(false);
 		final TaskTracker.Row session = view.getSession();
-		grid.add(chip("Kills left", String.valueOf(task.getRemaining()), ORANGE));
-		grid.add(chip("Time left", view.getTimeLeft() <= 0 ? "-" : time(view.getTimeLeft()), ORANGE));
-		grid.add(chip("Kills / hour", session.getKillsPerHour() <= 0 ? "-" : String.valueOf(Math.round(session.getKillsPerHour())), GearPanel.RANGED));
-		grid.add(chip("XP / hour", session.getXpPerHour() <= 0 ? "-" : thousands(session.getXpPerHour()), GearPanel.MAGIC));
-		return fullWidth(grid);
+		final int finished = getRows().stream().filter(r -> r.getName().equals(task.getName())).mapToInt(TaskTracker.Row::getFinished).sum();
+		final JPanel grid = new JPanel(new GridLayout(2, 2));
+		grid.setOpaque(false);
+		grid.add(number("Kills per hour", session.getKillsPerHour() <= 0 ? "-" : String.valueOf(Math.round(session.getKillsPerHour())), 1, 1));
+		grid.add(number("XP per hour", session.getXpPerHour() <= 0 ? "-" : thousands(session.getXpPerHour()), 1, 0));
+		grid.add(number("Time left", view.getTimeLeft() <= 0 ? "-" : time(view.getTimeLeft()), 0, 1));
+		grid.add(number("Tasks finished", String.valueOf(finished), 0, 0));
+		return fullWidth(Look.box(null, grid));
 	}
 
-	private void addMortimer(Map<String, TaskTracker.Row> byKey)
+	private static JComponent number(String name, String value, int bottom, int right)
+	{
+		final JPanel cell = column();
+		cell.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, bottom, right, Look.RIM), new EmptyBorder(5, 7, 5, 4)));
+		cell.add(left(plain(name, Look.MUTED)));
+		cell.add(Look.bold(value, Look.TITLE));
+		return cell;
+	}
+
+	private void addMortimer()
 	{
 		final int done = view == null ? 0 : view.getMortimerTasks();
-		add(text(done >= 50 ? "He offers you three tasks. Pick the one highest in this list."
-			: "He offers two tasks, and three once you finish 50 of his (" + done + " done). Pick the one highest in this list.",
-			ColorScheme.LIGHT_GRAY_COLOR, 145));
+		final JPanel rows = column();
 		for (TaskAdvice.MortimerPick pick : TaskAdvice.MortimerPick.values())
 		{
-			add(Box.createVerticalStrut(6));
-			add(left(plain(pick.getLabel(), pick == TaskAdvice.MortimerPick.BEST ? GOOD : pick == TaskAdvice.MortimerPick.QUICK
-				? new Color(190, 150, 225) : pick == TaskAdvice.MortimerPick.OK ? Color.WHITE : ORANGE)));
-			add(Box.createVerticalStrut(2));
-			for (String name : advice.mortimer(pick))
+			final List<String> names = advice.mortimer(pick);
+			final StringBuilder list = new StringBuilder();
+			final StringBuilder why = new StringBuilder("<html>");
+			for (String name : names)
 			{
+				list.append(list.length() == 0 ? name : ", " + name.toLowerCase(Locale.ENGLISH));
 				final TaskAdvice.Entry entry = advice.find(name);
-				final TaskTracker.Row mine = byKey.get(GearData.key(name));
-				final JPanel line = new JPanel(new BorderLayout(4, 0));
-				line.setBackground(CARD);
-				line.setBorder(new EmptyBorder(3, 7, 3, 6));
-				line.add(plain(name, Color.WHITE), BorderLayout.CENTER);
-				if (mine != null && mine.getXpPerHour() > 0)
-				{
-					line.add(plain(thousands(mine.getXpPerHour()) + "/h", GearPanel.MAGIC), BorderLayout.EAST);
-				}
 				final String note = entry == null ? null : entry.getMortimerNote() != null ? entry.getMortimerNote() : entry.getNote();
-				line.setToolTipText(note);
-				add(fullWidth(line));
-				add(Box.createVerticalStrut(1));
+				why.append("<b>").append(name).append("</b>").append(note == null ? "" : ": " + note.replace("&", "&amp;").replace("<", "&lt;")).append("<br>");
+			}
+			final Pill pill = new Pill(tier(pick), color(pick));
+			pill.setHorizontalAlignment(SwingConstants.CENTER);
+			pill.setPreferredSize(new Dimension(40, pill.getPreferredSize().height));
+			final JPanel tag = new JPanel(new BorderLayout());
+			tag.setOpaque(false);
+			tag.add(pill, BorderLayout.NORTH);
+			final JPanel row = new JPanel(new BorderLayout(7, 0));
+			row.setOpaque(false);
+			row.setBorder(BorderFactory.createCompoundBorder(
+				BorderFactory.createMatteBorder(rows.getComponentCount() == 0 ? 0 : 1, 0, 0, 0, Look.BOX_HEAD), new EmptyBorder(5, 7, 5, 4)));
+			row.add(tag, BorderLayout.WEST);
+			row.add(text(list.toString(), Look.TITLE, 104), BorderLayout.CENTER);
+			row.setToolTipText(why.append("</html>").toString());
+			rows.add(fullWidth(row));
+		}
+		final JLabel tip = text((done >= 50 ? "He offers three tasks." : "He offers two tasks, three after 50 (" + done + " done).")
+			+ " Point at a row for the reasons.", Look.MUTED, 138);
+		tip.setBorder(new EmptyBorder(4, 7, 5, 4));
+		rows.add(tip);
+		add(fullWidth(Look.box(Look.bold("Mortimer's tasks", Look.ACCENT), rows)));
+	}
+
+	private void addHistory()
+	{
+		final JPanel rows = column();
+		if (getRows().isEmpty())
+		{
+			final JLabel none = text("Nothing yet. Kill a few monsters on a task and your speed shows here.", Look.INK, 138);
+			none.setBorder(new EmptyBorder(5, 7, 5, 4));
+			rows.add(none);
+		}
+		else
+		{
+			rows.add(historyRow("Task", "Kills/h", "XP/h", Look.MUTED, 0));
+			for (TaskTracker.Row r : getRows())
+			{
+				final JComponent row = historyRow(r.getName(), r.getKillsPerHour() <= 0 ? "-" : String.valueOf(Math.round(r.getKillsPerHour())),
+					r.getXpPerHour() <= 0 ? "-" : thousands(r.getXpPerHour()), Look.TITLE, 1);
+				row.setToolTipText(r.getName() + ": " + r.getKills() + " kills, " + r.getFinished() + (r.getFinished() == 1 ? " task" : " tasks") + " finished");
+				rows.add(row);
 			}
 		}
-		add(Box.createVerticalStrut(4));
-		add(text("Point at a task for the reason. A big XP modifier can make an \"avoid\" task worth it.", ColorScheme.LIGHT_GRAY_COLOR, 145));
+		add(fullWidth(Look.box(Look.bold("Task history", Look.ACCENT), rows)));
 	}
 
-	private static JComponent statRow(TaskTracker.Row r)
+	private static JComponent historyRow(String name, String kills, String xp, Color color, int line)
 	{
-		final JPanel words = column();
-		words.add(left(plain(r.getName(), Color.WHITE)));
-		words.add(left(plain(r.getKills() + " kills, " + r.getFinished() + (r.getFinished() == 1 ? " task" : " tasks"),
-			ColorScheme.LIGHT_GRAY_COLOR)));
-		final JPanel speed = column();
-		final JLabel xp = plain(r.getXpPerHour() <= 0 ? "-" : thousands(r.getXpPerHour()) + " XP/h", GearPanel.MAGIC);
-		final JLabel kills = plain(r.getKillsPerHour() <= 0 ? "" : Math.round(r.getKillsPerHour()) + " kills/h", ColorScheme.LIGHT_GRAY_COLOR);
-		xp.setAlignmentX(Component.RIGHT_ALIGNMENT);
-		kills.setAlignmentX(Component.RIGHT_ALIGNMENT);
-		speed.add(xp);
-		speed.add(kills);
-		final JPanel line = new JPanel(new BorderLayout(4, 0));
-		line.setBackground(CARD);
-		line.setBorder(new EmptyBorder(4, 7, 4, 6));
-		line.add(words, BorderLayout.CENTER);
-		line.add(speed, BorderLayout.EAST);
-		return fullWidth(line);
-	}
-
-	private boolean section(String name)
-	{
-		final boolean isOpen = open.contains(name);
-		add(Box.createVerticalStrut(5));
-		add(clickable(GearPanel.sectionLine(name, isOpen), GearPanel.TAB, () ->
+		final JPanel numbers = new JPanel(new GridLayout(1, 2));
+		numbers.setOpaque(false);
+		for (String number : new String[]{kills, xp})
 		{
-			if (!open.remove(name))
-			{
-				open.add(name);
-			}
-			render();
-		}));
-		add(Box.createVerticalStrut(isOpen ? 4 : 0));
-		return isOpen;
+			final JLabel label = plain(number, color);
+			label.setHorizontalAlignment(SwingConstants.RIGHT);
+			numbers.add(label);
+		}
+		final JPanel row = Look.line(plain(name, color), numbers);
+		numbers.setPreferredSize(new Dimension(88, row.getPreferredSize().height));
+		row.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(line, 0, 0, 0, Look.BOX_HEAD), new EmptyBorder(4, 7, 4, 7)));
+		return fullWidth(row);
 	}
 
 	static String thousands(double number)
@@ -296,13 +307,5 @@ class TasksPanel extends JPanel
 	{
 		final long minutes = Math.max(1, Math.round(ms / 60_000.0));
 		return minutes < 60 ? minutes + "m" : minutes / 60 + "h " + minutes % 60 + "m";
-	}
-
-	private static JLabel bold(String text)
-	{
-		final JLabel label = new JLabel(text);
-		label.setFont(FontManager.getRunescapeBoldFont());
-		label.setForeground(Color.WHITE);
-		return label;
 	}
 }

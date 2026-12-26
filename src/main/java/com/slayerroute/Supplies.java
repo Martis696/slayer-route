@@ -27,6 +27,36 @@ final class Supplies
 		String why;
 	}
 
+	/**
+	 * An item to show for a supply on the list
+	 */
+	static int icon(String name)
+	{
+		switch (name)
+		{
+			case "Super combat potion":
+				return 12695;
+			case "Ranging potion":
+				return 2444;
+			case "Magic boost":
+				return 3040;
+			case "Prayer potion":
+				return 2434;
+			case "Antifire potion":
+				return 2452;
+			case "Anti-venom":
+				return 12913;
+			case "Antipoison":
+				return 2446;
+			case "Food":
+				return 385;
+			case "Dwarf multicannon":
+				return 6;
+			default:
+				return 0;
+		}
+	}
+
 	private Supplies()
 	{
 	}

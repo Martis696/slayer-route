@@ -36,7 +36,8 @@ A RuneLite plugin for Slayer, all in one side panel:
 ## How it picks a place
 
 - Places are listed best first. The first one you have the quests and levels for is used.
-- Press "Go" on another place to use that one for this task from now on.
+- The Route tab shows the way as a trail: the usual teleport and walk when there is a tip for the place, then where the monsters are.
+- Press "go" on another place to use that one for this task from now on.
 - "Closest place" in the settings goes to whichever open place is quickest to reach.
 - Konar's tasks only go to the area she gave you, and Krystilia's only to the Wilderness. Other tasks avoid the Wilderness unless you allow it.
 
@@ -44,12 +45,13 @@ A RuneLite plugin for Slayer, all in one side panel:
 
 ## Gear tab
 
-- **Gear first:** the outfit is laid out like the game's worn equipment tab, so it fits on screen without scrolling. A green frame means you already wear the item. Point at an item for its name, or click it for the wiki.
-- **Monster card:** kills left, protection prayer and weakness at a glance. Click it to pick another version or boss.
+- **Gear first:** the outfit is in two rows of round slots, so it fits on screen without scrolling. A green ring means you already wear the item. Point at an item for its name, or click it for the wiki.
+- **Prayer:** the protection prayer is on the red seal above the gear. Click it for all the tips.
+- **Versions:** click "versions" under the name to pick another version or boss.
 - **Must-bring items:** always shown right under the gear, marked "Have" or "Missing".
-- **Foldable sections:** prayer tips, full weakness, the item list and how the numbers are worked out. Items you are missing are always shown in red above the gear.
+- **Sections that open:** full weakness, the item list and how the numbers are worked out. Items you are missing are always shown in red above the gear.
 - **Best gear you own:** the outfit with the most damage per second for melee, ranged and magic, worked out with the wiki's damage formulas from your real levels and everything you own. It counts the Slayer helmet (as if on task), salve amulets, Void, crystal, obsidian and Inquisitor's sets, the twisted bow, scythe and Osmumten's fang, dragon, demon and kalphite weapons, leaf-bladed weapons and elemental weaknesses. It skips gear you can't wear or that doesn't work on the monster, and keeps must-wear items like earmuffs or an anti-dragon shield. Not counted: special attacks, enchanted bolt effects and effects that build up. **Assume boosts** in the settings adds potions, or potions and prayers.
-- **Supplies:** potions, food, antifire and a cannon where the place allows one, with what you already have marked.
+- **Pack your bag:** potions, food, antifire and a cannon where the place allows one. A green ring means you have it. Open it for the reasons.
 - **What should I buy next?** Compares gear on the Grand Exchange with what you own, for this monster or for the tasks you do most. It shows the best value and the biggest boost, the price, and a quest you still need. You can set a budget in the settings. Prices are RuneLite's, and for untradeable gear they are the price of its parts.
 - **In your bank:** turn on "Highlight gear in the bank" in the settings to give the best outfit for the style you are looking at a coloured outline, and must-bring items an orange one.
 - Open your bank once so it knows what you own. Search any task, monster or boss from the search bar.
@@ -65,7 +67,7 @@ The advice is a guide based on the wiki's task tables. Your gear and goals can m
 
 ## Warning sounds
 
-Turn each sound on or off with the **HP**, **Prayer** and **Superior** speaker buttons at the top of the side panel. **Superior** is the alarm for superior Slayer monsters.
+Turn each sound on or off with the **HP**, **Prayer** and **Superior** speaker buttons at the bottom of the side panel. **Superior** is the alarm for superior Slayer monsters.
 
 A soft chime plays when your hitpoints drop below a share of your Hitpoints level (35% by default), and a higher chime when your prayer points drop below a number (15 by default) while a prayer is on. It repeats every 10 seconds while you stay low. You can change the levels, volume and repeat, warn only on a Slayer task, or also send a RuneLite notification.
 
