@@ -10,8 +10,8 @@ import lombok.Value;
 
 /**
  * Expected damage per second of one outfit against one monster, with the Old School RuneScape Wiki's published
- * formulas (Damage per second/Melee, /Ranged and /Magic, and Elemental weakness). Special attacks, set effects such as
- * Void, and most rare item effects are not counted.
+ * formulas (Damage per second/Melee, /Ranged and /Magic, Elemental weakness, and the pages of the items and sets named
+ * below). Special attacks, enchanted bolt effects and weapon effects that build up over time are not counted.
  */
 final class DpsCalc
 {
@@ -23,8 +23,70 @@ final class DpsCalc
 
 	private static final double TICK = 0.6;
 
+	private static final int BODY = 4;
+	private static final int LEGS = 7;
+	private static final int HANDS = 9;
+
 	private DpsCalc()
 	{
+	}
+
+	// ---------------------------------------------------------------- sets
+
+	private static boolean wears(Map<Integer, OwnedItem> worn, int slot, String part)
+	{
+		final OwnedItem item = worn.get(slot);
+		return item != null && lower(item).contains(part);
+	}
+
+	/**
+	 * @param helm the helmet that picks the effect, such as "void melee helm"
+	 */
+	private static boolean isVoid(Map<Integer, OwnedItem> worn, String helm)
+	{
+		return wears(worn, HEAD, helm) && wears(worn, HANDS, "void knight gloves") && isVoidPiece(worn, BODY, "top")
+			&& isVoidPiece(worn, LEGS, "robe");
+	}
+
+	private static boolean isVoidPiece(Map<Integer, OwnedItem> worn, int slot, String part)
+	{
+		return wears(worn, slot, "void") && wears(worn, slot, part);
+	}
+
+	private static boolean isElite(Map<Integer, OwnedItem> worn)
+	{
+		return wears(worn, BODY, "elite void") && wears(worn, LEGS, "elite void");
+	}
+
+	private static boolean isCrystalBow(OwnedItem weapon)
+	{
+		return lower(weapon).contains("crystal bow") || lower(weapon).contains("faerdhinen");
+	}
+
+	private static boolean isObsidianWeapon(OwnedItem weapon)
+	{
+		final String name = lower(weapon);
+		return name.startsWith("tzhaar-ket-") || name.startsWith("toktz-xil-ak") || name.startsWith("toktz-xil-ek");
+	}
+
+	/**
+	 * Percent of normal accuracy the twisted bow has against this much magic
+	 */
+	static int twistedBowAccuracy(int magic)
+	{
+		final int m = Math.min(magic, 250);
+		final int far = 3 * m / 10 - 100;
+		return Math.min(140, 140 + (3 * m - 10) / 100 - far * far / 100);
+	}
+
+	/**
+	 * Percent of normal damage the twisted bow does against this much magic
+	 */
+	static int twistedBowDamage(int magic)
+	{
+		final int m = Math.min(magic, 250);
+		final int far = 3 * m / 10 - 140;
+		return Math.min(250, 250 + (3 * m - 14) / 100 - far * far / 100);
 	}
 
 	/**
@@ -157,7 +219,11 @@ final class DpsCalc
 		{
 			return null;
 		}
-		if (flailOnly(targetName) && (weapon == null || !isVampyreWeapon(weapon)))
+		if (target.isHalberdOnly() && (weapon == null || !"polearm".equalsIgnoreCase(weapon.getCategory())))
+		{
+			return null;
+		}
+		if ((target.isVampyre() || flailOnly(targetName)) && (weapon == null || !isVampyreWeapon(weapon)))
 		{
 			return null;
 		}
@@ -226,15 +292,41 @@ final class DpsCalc
 				specialAccuracy = 1.7;
 				specialDamage = 1.7;
 			}
+			else if (target.isDemon() && (name.contains("silverlight") || name.contains("darklight")))
+			{
+				specialDamage = 1.6;
+			}
 			else if (target.isKalphite() && name.contains("keris"))
 			{
 				specialDamage = 4.0 / 3;
+				specialAccuracy = name.contains("breaching") ? 4.0 / 3 : 1;
 			}
 			else if (name.contains("leaf-bladed battleaxe") && isLeafTarget(targetName))
 			{
 				specialDamage = 1.175;
 			}
 		}
+
+		final boolean voidSet = isVoid(worn, "void melee helm");
+		double crushOnly = 1;
+		crushOnly += wears(worn, HEAD, "inquisitor's") ? 0.005 : 0;
+		crushOnly += wears(worn, BODY, "inquisitor's") ? 0.01 : 0;
+		crushOnly += wears(worn, LEGS, "inquisitor's") ? 0.01 : 0;
+		if (weapon != null && isObsidianWeapon(weapon))
+		{
+			if (wears(worn, HEAD, "obsidian helmet") && wears(worn, BODY, "obsidian platebody") && wears(worn, LEGS, "obsidian platelegs"))
+			{
+				specialAccuracy *= 1.1;
+				specialDamage *= 1.1;
+			}
+			if (neck != null && lower(neck).contains("berserker necklace"))
+			{
+				specialDamage *= 1.2;
+			}
+		}
+		final boolean scythe = weapon != null && lower(weapon).contains("scythe of vitur");
+		final boolean fang = weapon != null && lower(weapon).contains("osmumten's fang");
+		final int extraHit = weapon != null && lower(weapon).contains("colossal blade") ? 2 * Math.min(target.getSize(), 5) : 0;
 
 		final int speed = weapon == null || weapon.getSpeed() <= 0 ? 4 : weapon.getSpeed();
 		Result best = null;
@@ -244,16 +336,40 @@ final class DpsCalc
 			final int defence = target.getDefence().getOrDefault(type.name().toLowerCase(Locale.ENGLISH), 0);
 			for (boolean aggressive : new boolean[]{false, true})
 			{
-				final int effectiveAttack = (int) Math.floor(attackLevel * prayerAttack) + (aggressive ? 0 : 3) + 8;
-				final int effectiveStrength = (int) Math.floor(strengthLevel * prayerStrength) + (aggressive ? 3 : 0) + 8;
-				int maxHit = (effectiveStrength * (strength + 64) + 320) / 640;
+				int effectiveAttack = (int) Math.floor(attackLevel * prayerAttack) + (aggressive ? 0 : 3) + 8;
+				int effectiveStrength = (int) Math.floor(strengthLevel * prayerStrength) + (aggressive ? 3 : 0) + 8;
+				if (voidSet)
+				{
+					effectiveAttack = effectiveAttack * 11 / 10;
+					effectiveStrength = effectiveStrength * 11 / 10;
+				}
+				final double crush1 = type == Melee.CRUSH ? crushOnly : 1;
+				int maxHit = (effectiveStrength * (strength + 64) + 320) / 640 + extraHit;
 				maxHit = (int) Math.floor(maxHit * gear);
-				maxHit = (int) Math.floor(maxHit * specialDamage);
+				maxHit = (int) Math.floor(maxHit * specialDamage * crush1);
 				long attackRoll = (long) Math.floor((long) effectiveAttack * (bonus + 64) * gear);
-				attackRoll = (long) Math.floor(attackRoll * specialAccuracy);
+				attackRoll = (long) Math.floor(attackRoll * specialAccuracy * crush1);
 				final long defenceRoll = (long) (target.getDefenceLevel() + 9) * (defence + 64);
-				final double accuracy = hitChance(attackRoll, defenceRoll);
-				final double dps = dps(accuracy, maxHit, speed);
+				double accuracy = hitChance(attackRoll, defenceRoll);
+				double dps = dps(accuracy, maxHit, speed);
+				if (fang)
+				{
+					// Hits between 15% and 85% of the max, and stabs roll accuracy twice
+					accuracy = type == Melee.STAB ? fangHitChance(attackRoll, defenceRoll) : accuracy;
+					dps = accuracy * maxHit / 2.0 / (speed * TICK);
+					maxHit -= maxHit * 15 / 100;
+				}
+				else if (scythe)
+				{
+					// Bigger monsters are hit two or three times, each for half of the one before
+					int hit = maxHit;
+					for (int i = 1; i < Math.min(target.getSize(), 3); i++)
+					{
+						hit /= 2;
+						dps += dps(accuracy, hit, speed);
+						maxHit += hit;
+					}
+				}
 				if (best == null || dps > best.getDps())
 				{
 					best = new Result(CombatStyle.MELEE, dps, maxHit, accuracy, speed,
@@ -315,7 +431,7 @@ final class DpsCalc
 	static int bowTier(OwnedItem bow)
 	{
 		final String name = lower(bow);
-		if (name.contains("twisted bow") || name.contains("dark bow"))
+		if (name.contains("twisted bow") || name.contains("dark bow") || name.contains("scorching bow"))
 		{
 			return 8;
 		}
@@ -352,11 +468,11 @@ final class DpsCalc
 	static int boltTier(OwnedItem ammo)
 	{
 		final String name = lower(ammo);
-		if (!name.contains("bolts") || name.contains("rack"))
+		if (!name.contains("bolts") || name.contains("rack") || name.contains("kebbit") || name.contains("antler") || name.startsWith("bone"))
 		{
 			return 0;
 		}
-		if (name.startsWith("dragon") || name.startsWith("amethyst"))
+		if (name.contains("dragon bolts") || name.startsWith("amethyst"))
 		{
 			return 7;
 		}
@@ -421,6 +537,37 @@ final class DpsCalc
 	}
 
 	/**
+	 * The names of the only ammunition an unusual weapon fires, null for a normal bow or crossbow
+	 */
+	@Nullable
+	private static String onlyAmmo(OwnedItem weapon)
+	{
+		final String name = lower(weapon);
+		if (name.contains("ballista"))
+		{
+			return ".* javelin.*";
+		}
+		if (name.startsWith("karil's crossbow"))
+		{
+			return "bolt rack.*";
+		}
+		if (name.startsWith("hunters' sunlight crossbow"))
+		{
+			return "(sunlight|moonlight) antler bolts.*";
+		}
+		if (name.startsWith("hunters' crossbow") || name.startsWith("hunter's crossbow"))
+		{
+			return "(long )?kebbit bolts.*";
+		}
+		if (name.startsWith("dorgeshuun crossbow"))
+		{
+			return "bone bolts.*";
+		}
+		// Ogre bows and the atlatl work in their own way, so they are never suggested
+		return name.contains("ogre bow") || name.contains("atlatl") ? "(?!)" : null;
+	}
+
+	/**
 	 * The arrows, bolts or darts the weapon uses, the best by ranged strength; null when it needs none. A
 	 * {@code forced} item is used when it fits.
 	 *
@@ -430,11 +577,16 @@ final class DpsCalc
 	static OwnedItem ammoFor(OwnedItem weapon, Collection<OwnedItem> owned, @Nullable OwnedItem forced)
 	{
 		final String category = weapon.getCategory() == null ? "" : weapon.getCategory().toLowerCase(Locale.ENGLISH);
+		final String special = onlyAmmo(weapon);
 		OwnedItem best = null;
 		for (OwnedItem item : owned)
 		{
 			final boolean fits;
-			if (lower(weapon).contains("blowpipe"))
+			if (special != null)
+			{
+				fits = item.getSlot() == AMMO && lower(item).matches(special);
+			}
+			else if (lower(weapon).contains("blowpipe"))
 			{
 				fits = lower(item).contains("dart") && !lower(item).contains("blowpipe") && item.getSlot() == WEAPON;
 			}
@@ -479,7 +631,7 @@ final class DpsCalc
 		GearData.Profile target, String targetName)
 	{
 		final OwnedItem weapon = worn.get(WEAPON);
-		if (weapon == null || !isRangedWeapon(weapon) || flailOnly(targetName))
+		if (weapon == null || !isRangedWeapon(weapon) || target.isVampyre() || flailOnly(targetName))
 		{
 			return null;
 		}
@@ -546,11 +698,48 @@ final class DpsCalc
 		}
 		double specialAccuracy = 1;
 		double specialDamage = 1;
-		if (target.isDragon() && lower(weapon).contains("dragon hunter crossbow"))
+		final String weaponName = lower(weapon);
+		double baneAccuracy = 0;
+		double baneDamage = 0;
+		if (target.isDragon() && weaponName.contains("dragon hunter crossbow"))
 		{
-			specialAccuracy = 1.3;
-			specialDamage = 1.25;
+			baneAccuracy = 0.3;
+			baneDamage = 0.25;
 		}
+		else if (target.isDemon() && weaponName.contains("scorching bow"))
+		{
+			baneAccuracy = 0.3;
+			baneDamage = 0.3;
+		}
+		if (gear == 1.15)
+		{
+			// These add to the Slayer helmet's bonus, where a salve amulet multiplies with them
+			specialAccuracy = (gear + baneAccuracy) / gear;
+			specialDamage = (gear + baneDamage) / gear;
+		}
+		else
+		{
+			specialAccuracy = 1 + baneAccuracy;
+			specialDamage = 1 + baneDamage;
+		}
+		if (weaponName.contains("twisted bow"))
+		{
+			final int magic = Math.max(target.getMagicLevel(), target.getMagicBonus());
+			specialAccuracy *= twistedBowAccuracy(magic) / 100.0;
+			specialDamage *= twistedBowDamage(magic) / 100.0;
+		}
+		if (isCrystalBow(weapon))
+		{
+			final boolean helm = wears(worn, HEAD, "crystal helm");
+			final boolean body = wears(worn, BODY, "crystal body");
+			final boolean legs = wears(worn, LEGS, "crystal legs");
+			specialAccuracy *= 1 + (helm ? 0.05 : 0) + (body ? 0.15 : 0) + (legs ? 0.10 : 0);
+			specialDamage *= 1 + (helm ? 0.025 : 0) + (body ? 0.075 : 0) + (legs ? 0.05 : 0);
+		}
+		final boolean voidSet = isVoid(worn, "void ranger helm");
+		final double voidDamage = !voidSet ? 1 : isElite(worn) ? 1.125 : 1.1;
+		// Charged Tonalztics of Ralos throw two, each for up to 75% of the max hit
+		final boolean ralos = weaponName.contains("tonalztics of ralos");
 
 		final String category = weapon.getCategory() == null ? "" : weapon.getCategory().toLowerCase(Locale.ENGLISH);
 		final String armour = category.equals("crossbow") ? "heavy" : category.equals("bow") ? "standard" : "light";
@@ -560,17 +749,25 @@ final class DpsCalc
 		Result best = null;
 		for (boolean rapid : new boolean[]{false, true})
 		{
-			final int effective = (int) Math.floor(level * prayerAttack) + (rapid ? 0 : 3) + 8;
-			final int effectiveStrength = (int) Math.floor(level * prayerStrength) + (rapid ? 0 : 3) + 8;
+			int effective = (int) Math.floor(level * prayerAttack) + (rapid ? 0 : 3) + 8;
+			int effectiveStrength = (int) Math.floor(level * prayerStrength) + (rapid ? 0 : 3) + 8;
+			effective = voidSet ? effective * 11 / 10 : effective;
+			effectiveStrength = (int) Math.floor(effectiveStrength * voidDamage);
 			int maxHit = (int) Math.floor(0.5 + effectiveStrength * (strength + 64) / 640.0);
-			maxHit = (int) Math.floor(maxHit * gear);
-			maxHit = (int) Math.floor(maxHit * specialDamage);
+			// Rounded once, so an additive bonus such as 1.15 + 0.25 isn't cut twice
+			maxHit = (int) Math.floor(maxHit * gear * specialDamage + 1e-9);
 			long attackRoll = (long) Math.floor((long) effective * (attack + 64) * gear);
 			attackRoll = (long) Math.floor(attackRoll * specialAccuracy);
 			final long defenceRoll = (long) (target.getDefenceLevel() + 9) * (defence + 64);
 			final double accuracy = hitChance(attackRoll, defenceRoll);
 			final int speed = rapid ? weaponSpeed - 1 : weaponSpeed;
-			final double dps = dps(accuracy, maxHit, speed);
+			double dps = dps(accuracy, maxHit, speed);
+			if (ralos)
+			{
+				final int each = maxHit * 3 / 4;
+				dps = 2 * dps(accuracy, each, speed);
+				maxHit = 2 * each;
+			}
 			if (best == null || dps > best.getDps())
 			{
 				final Map<Integer, OwnedItem> gearUsed = new LinkedHashMap<>(worn);
@@ -637,6 +834,10 @@ final class DpsCalc
 		{
 			return (8 * magic + 96) / 37;
 		}
+		if (name.contains("eye of ayak"))
+		{
+			return magic / 3 - 6;
+		}
 		if (name.contains("accursed sceptre"))
 		{
 			return magic / 3 - 6;
@@ -663,7 +864,7 @@ final class DpsCalc
 	static Result magic(Map<Integer, OwnedItem> worn, Fighter fighter, GearData.Profile target, String targetName)
 	{
 		final OwnedItem weapon = worn.get(WEAPON);
-		if (weapon == null || !isMagicWeapon(weapon) || flailOnly(targetName))
+		if (weapon == null || !isMagicWeapon(weapon) || target.isVampyre() || flailOnly(targetName))
 		{
 			return null;
 		}
@@ -722,6 +923,20 @@ final class DpsCalc
 			gear = 1.15;
 		}
 
+		final String weaponName = lower(weapon);
+		final boolean voidSet = isVoid(worn, "void mage helm");
+		if (voidSet && isElite(worn))
+		{
+			damage += 5;
+		}
+		double baneAccuracy = 1;
+		double baneDamage = 1;
+		if (target.isDragon() && weaponName.contains("dragon hunter wand"))
+		{
+			baneAccuracy = 1.75;
+			baneDamage = 1.4;
+		}
+
 		final long defenceRoll = (long) (9 + target.getMagicLevel()) * (target.getDefence().getOrDefault("magic", 0) + 64);
 		final int powered = dartOnly ? -1 : poweredMaxHit(weapon, level);
 		Result best = null;
@@ -729,7 +944,7 @@ final class DpsCalc
 		{
 			final boolean slayerStaffE = lower(weapon).contains("slayer's staff (e)");
 			final int base = slayerStaffE ? 13 + level / 6 : 10 + level / 10;
-			final int effective = (int) Math.floor(level * prayerAccuracy) + 9;
+			final int effective = effectiveMagic(level, prayerAccuracy, voidSet) + 9;
 			int maxHit = (int) Math.floor(base * (1 + damage / 100));
 			maxHit = (int) Math.floor(maxHit * gear);
 			final long attackRoll = (long) Math.floor((long) effective * (attack + 64) * gear);
@@ -738,17 +953,20 @@ final class DpsCalc
 		}
 		else if (powered > 0)
 		{
-			final int effective = (int) Math.floor(level * prayerAccuracy) + 2 + 9;
+			final int effective = effectiveMagic(level, prayerAccuracy, voidSet) + 2 + 9;
 			int maxHit = (int) Math.floor(powered * (1 + damage / 100));
 			maxHit = (int) Math.floor(maxHit * gear);
 			final long attackRoll = (long) Math.floor((long) effective * (attack + 64) * gear);
 			final double accuracy = hitChance(attackRoll, defenceRoll);
-			final int speed = shadow ? 5 : 4;
+			final int speed = shadow ? 5 : weaponName.contains("eye of ayak") ? 3 : 4;
 			best = new Result(CombatStyle.MAGIC, dps(accuracy, maxHit, speed), maxHit, accuracy, speed, "Built-in spell (accurate)",
 				new LinkedHashMap<>(worn));
 		}
 		else
 		{
+			final int speed = weaponName.contains("harmonised") ? 4 : 5;
+			final boolean smoke = weaponName.contains("smoke battlestaff") || weaponName.contains("mystic smoke staff");
+			final double spellDamage = damage + (smoke ? 10 : 0);
 			for (Spell spell : SPELLS)
 			{
 				if (spell.getLevel() > level)
@@ -756,20 +974,25 @@ final class DpsCalc
 					continue;
 				}
 				final boolean weak = spell.getElement().equals(target.getElement()) && target.getWeakness() > 0;
-				final int effective = (int) Math.floor(level * prayerAccuracy) + 9;
-				int maxHit = (int) Math.floor(spell.getMaxHit() * (1 + damage / 100));
+				final int effective = effectiveMagic(level, prayerAccuracy, voidSet) + 9;
+				int maxHit = (int) Math.floor(spell.getMaxHit() * (1 + spellDamage / 100));
 				maxHit = (int) Math.floor(maxHit * gear);
-				long attackRoll = (long) Math.floor((long) effective * (attack + 64) * gear);
+				maxHit = (int) Math.floor(maxHit * baneDamage);
+				if (wears(worn, SHIELD, "tome of " + spell.getElement()))
+				{
+					maxHit = maxHit * 11 / 10;
+				}
+				long attackRoll = (long) Math.floor((long) effective * (attack + 64) * gear * baneAccuracy * (smoke ? 1.1 : 1));
 				if (weak)
 				{
 					maxHit += spell.getMaxHit() * target.getWeakness() / 100;
 					attackRoll = (long) Math.floor(attackRoll * (1 + target.getWeakness() / 100.0));
 				}
 				final double accuracy = hitChance(attackRoll, defenceRoll);
-				final double dps = dps(accuracy, maxHit, 5);
+				final double dps = dps(accuracy, maxHit, speed);
 				if (best == null || dps > best.getDps())
 				{
-					best = new Result(CombatStyle.MAGIC, dps, maxHit, accuracy, 5, spell.getName(), new LinkedHashMap<>(worn));
+					best = new Result(CombatStyle.MAGIC, dps, maxHit, accuracy, speed, spell.getName(), new LinkedHashMap<>(worn));
 				}
 			}
 		}
@@ -787,6 +1010,22 @@ final class DpsCalc
 		return attackRoll > defenceRoll
 			? 1 - (defenceRoll + 2) / (2.0 * (attackRoll + 1))
 			: attackRoll / (2.0 * (defenceRoll + 1));
+	}
+
+	private static int effectiveMagic(int level, double prayer, boolean voidSet)
+	{
+		final int effective = (int) Math.floor(level * prayer);
+		return voidSet ? effective * 145 / 100 : effective;
+	}
+
+	/**
+	 * Osmumten's fang rolls its attack twice against one defence roll
+	 */
+	static double fangHitChance(long a, long d)
+	{
+		return a >= d
+			? 1 - (d + 2.0) * (2.0 * d + 3) / (6.0 * (a + 1) * (a + 1))
+			: a * (4.0 * a + 5) / (6.0 * (a + 1) * (d + 1));
 	}
 
 	/**

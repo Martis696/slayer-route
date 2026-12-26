@@ -51,6 +51,14 @@ class GearPanel extends JPanel
 	private static final String WEAKNESS = "Weakness";
 	private static final String MUST_BRING = "Must bring";
 	private static final String ITEM_NAMES = "Item list";
+	private static final String SUPPLIES = "Supplies";
+	private static final String UPGRADES = "What should I buy next?";
+	private static final int UPGRADES_SHOWN = 6;
+	/**
+	 * Common tasks, to compare over until the player has done a few
+	 */
+	private static final List<String> COMMON = List.of("Abyssal demons", "Black demons", "Bloodveld", "Blue dragons", "Dagannoth", "Dust devils",
+		"Gargoyles", "Hellhounds", "Kalphite", "Nechryael");
 	private static final String ABOUT = "About these numbers";
 	static final Color CARD = new Color(36, 36, 40);
 	static final Color HOVER = new Color(52, 52, 58);
@@ -62,7 +70,7 @@ class GearPanel extends JPanel
 	static final Color MELEE = new Color(205, 75, 60);
 	static final Color RANGED = new Color(85, 175, 80);
 	static final Color MAGIC = new Color(75, 135, 225);
-	private static final Color TAB = new Color(46, 46, 52);
+	static final Color TAB = new Color(46, 46, 52);
 	static final Color CHIP = new Color(60, 60, 66);
 	private static final String WIKI = "https://oldschool.runescape.wiki/w/Special:Search?search=";
 
@@ -79,6 +87,17 @@ class GearPanel extends JPanel
 	private String styleFor;
 	@javax.annotation.Nullable
 	private Advice lastAdvice;
+	private java.util.function.Supplier<List<String>> usualTasks = List::of;
+	/**
+	 * Whether the upgrades are for the player's usual tasks, and what the shown or awaited ones are for
+	 */
+	private boolean upgradesForUsual;
+	@javax.annotation.Nullable
+	private String upgradesFor;
+	@javax.annotation.Nullable
+	private List<UpgradeFinder.Upgrade> upgrades;
+	private Map<Integer, String> upgradeQuests = Map.of();
+	private long money;
 	/**
 	 * Names of the folded sections that are open. Prayer starts open, as it can hurt most to miss.
 	 */
@@ -315,6 +334,14 @@ class GearPanel extends JPanel
 				content.add(Box.createVerticalStrut(3));
 			}
 		}
+		if (section(SUPPLIES))
+		{
+			addSupplies(advice, shown);
+		}
+		if (section(UPGRADES))
+		{
+			addUpgrades(advice, who);
+		}
 		if (section(WEAKNESS))
 		{
 			content.add(weakness(profile));
@@ -356,12 +383,167 @@ class GearPanel extends JPanel
 		return fullWidth(line);
 	}
 
+	/**
+	 * @param tasks gives the names of the tasks the player does most, or few or none when not known yet
+	 */
+	void setUsualTasks(java.util.function.Supplier<List<String>> tasks)
+	{
+		usualTasks = tasks;
+	}
+
+	void showUpgrades(boolean usual, List<UpgradeFinder.Upgrade> found, Map<Integer, String> quests, long coins)
+	{
+		if (usual == upgradesForUsual)
+		{
+			upgrades = found;
+			upgradeQuests = quests;
+			money = coins;
+			render();
+		}
+	}
+
+	private void askUpgrades(String forWhat)
+	{
+		upgradesFor = forWhat;
+		upgrades = null;
+		if (upgradesForUsual)
+		{
+			final List<String> usual = usualTasks.get();
+			plugin.findUpgrades(usual.size() >= 3 ? usual : COMMON);
+		}
+		else
+		{
+			plugin.findUpgrades(null);
+		}
+	}
+
+	private void addSupplies(Advice advice, @javax.annotation.Nullable DpsCalc.Result shown)
+	{
+		final CombatStyle style = shown == null ? CombatStyle.MELEE : shown.getStyle();
+		for (Supplies.Supply supply : advice.getSupplies().getOrDefault(style, List.of()))
+		{
+			final boolean have = supply.getOwned() != null;
+			final JPanel words = column();
+			words.add(text(have ? supply.getOwned() : supply.getName(), Color.WHITE, 100));
+			words.add(text(supply.getWhy(), ColorScheme.LIGHT_GRAY_COLOR, 100));
+			final JPanel row = new JPanel(new BorderLayout(4, 0));
+			row.setBackground(CARD);
+			row.setBorder(BorderFactory.createCompoundBorder(
+				BorderFactory.createMatteBorder(0, 3, 0, 0, have ? GOOD : CHIP), new EmptyBorder(4, 6, 4, 6)));
+			row.add(words, BorderLayout.CENTER);
+			final JPanel status = new JPanel(new java.awt.GridBagLayout());
+			status.setOpaque(false);
+			status.add(new Pill(have ? "Have" : "None", have ? GOOD : CHIP, have ? Color.BLACK : Color.WHITE));
+			row.add(status, BorderLayout.EAST);
+			content.add(fullWidth(row));
+			content.add(Box.createVerticalStrut(2));
+		}
+	}
+
+	private void addUpgrades(Advice advice, String who)
+	{
+		final JPanel choice = new JPanel(new java.awt.GridLayout(1, 2, 3, 0));
+		choice.setOpaque(false);
+		for (boolean usual : new boolean[]{false, true})
+		{
+			final JLabel label = new JLabel(usual ? "My tasks" : "This monster", javax.swing.SwingConstants.CENTER);
+			label.setFont(FontManager.getRunescapeSmallFont());
+			label.setForeground(usual == upgradesForUsual ? Color.BLACK : Color.WHITE);
+			final JPanel tab = clickable(label, usual == upgradesForUsual ? ORANGE : CARD, () ->
+			{
+				upgradesForUsual = usual;
+				// Clicking the shown one again looks at your bank afresh
+				upgradesFor = null;
+				render();
+			});
+			tab.setToolTipText(usual ? "The average over the tasks you do most" : "Only against " + who);
+			choice.add(tab);
+		}
+		content.add(fullWidth(choice));
+		content.add(Box.createVerticalStrut(3));
+
+		if (advice.getGear() == null || advice.getGear().isEmpty())
+		{
+			content.add(text("Open your bank first, so there is an outfit to improve.", ColorScheme.LIGHT_GRAY_COLOR, 145));
+			return;
+		}
+		final String key = upgradesForUsual ? "" : who;
+		if (!key.equals(upgradesFor))
+		{
+			askUpgrades(key);
+		}
+		if (upgrades == null)
+		{
+			content.add(text("Comparing everything on the Grand Exchange\u2026", ColorScheme.LIGHT_GRAY_COLOR, 145));
+			return;
+		}
+		if (upgrades.isEmpty())
+		{
+			content.add(text("Nothing you can buy and wear beats what you own here.", ColorScheme.LIGHT_GRAY_COLOR, 145));
+			return;
+		}
+		content.add(left(plain("Best value", GOOD)));
+		content.add(Box.createVerticalStrut(2));
+		final List<UpgradeFinder.Upgrade> value = upgrades.stream()
+			.sorted(java.util.Comparator.comparingDouble(UpgradeFinder.Upgrade::value).reversed())
+			.limit(UPGRADES_SHOWN / 2)
+			.collect(java.util.stream.Collectors.toList());
+		value.forEach(this::addUpgrade);
+		final List<UpgradeFinder.Upgrade> boost = upgrades.stream()
+			.filter(u -> !value.contains(u))
+			.limit(UPGRADES_SHOWN / 2)
+			.collect(java.util.stream.Collectors.toList());
+		if (!boost.isEmpty())
+		{
+			content.add(Box.createVerticalStrut(3));
+			content.add(left(plain("Biggest boost", ORANGE)));
+			content.add(Box.createVerticalStrut(2));
+			boost.forEach(this::addUpgrade);
+		}
+		content.add(text("Green price: you can afford it. Damage is against " + (upgradesForUsual ? "your usual tasks on average" : who)
+			+ ", with the rest of your best outfit.", ColorScheme.LIGHT_GRAY_COLOR, 145));
+	}
+
+	private void addUpgrade(UpgradeFinder.Upgrade upgrade)
+	{
+		final JLabel icon = new JLabel();
+		icon.setPreferredSize(new Dimension(36, 32));
+		itemManager.getImage(upgrade.getItem().getId()).addTo(icon);
+		final JPanel words = column();
+		words.add(text(upgrade.getItem().getName(), Color.WHITE, 100));
+		final JPanel facts = row();
+		facts.add(plain(String.format(Locale.ENGLISH, "+%.1f%% damage", upgrade.getGain() * 100), GOOD));
+		facts.add(plain("  " + coins(upgrade.getPrice()), upgrade.getPrice() <= money ? GOOD : new Color(225, 170, 90)));
+		words.add(left(facts));
+		final String quest = upgradeQuests.get(upgrade.getItem().getId());
+		if (quest != null)
+		{
+			words.add(text("Needs " + quest, BAD, 100));
+		}
+		final JPanel line = new JPanel(new BorderLayout(6, 0));
+		line.setOpaque(false);
+		line.add(icon, BorderLayout.WEST);
+		line.add(words, BorderLayout.CENTER);
+		final JPanel card = clickable(line, CARD, () -> openWiki(upgrade.getItem().getName()));
+		card.setBorder(new EmptyBorder(2, 4, 2, 4));
+		card.setToolTipText("Open on the wiki");
+		content.add(fullWidth(card));
+		content.add(Box.createVerticalStrut(2));
+	}
+
+	static String coins(long amount)
+	{
+		return amount >= 1_000_000_000 ? String.format(Locale.ENGLISH, "%.2fB", amount / 1e9)
+			: amount >= 1_000_000 ? String.format(Locale.ENGLISH, "%.1fM", amount / 1e6)
+			: amount >= 1_000 ? Math.round(amount / 1e3) + "k" : String.valueOf(amount);
+	}
+
 	private void addAbout(Advice advice)
 	{
 		content.add(text("Worked out from your real levels" + (advice.getBoosts() == Boosts.NONE ? " with no boosts"
 			: advice.getBoosts() == Boosts.POTIONS ? " with potion boosts" : " with potions and the best offensive prayer")
-			+ " (change it in the plugin settings), as if on task. Not counted: special attacks, Void, set effects"
-			+ " and most unique weapon effects.", ColorScheme.LIGHT_GRAY_COLOR, 145));
+			+ " (change it in the plugin settings), as if on task. Counts Void, crystal, obsidian and Inquisitor's sets, and the"
+			+ " twisted bow, scythe, fang and dragon and demon weapons. Not counted: special attacks and enchanted bolt effects.", ColorScheme.LIGHT_GRAY_COLOR, 145));
 		content.add(Box.createVerticalStrut(4));
 		content.add(text(advice.getBankSaved() == 0
 			? "Open your bank once so the must-have check and gear finder know what you own. Until then they only see what you carry."
@@ -407,6 +589,7 @@ class GearPanel extends JPanel
 		{
 			shownStyle = gear.values().stream().max(java.util.Comparator.comparingDouble(DpsCalc.Result::getDps)).get().getStyle();
 			styleFor = who;
+			plugin.showStyle(shownStyle);
 		}
 		final double top = gear.values().stream().mapToDouble(DpsCalc.Result::getDps).max().orElse(0);
 
@@ -486,6 +669,7 @@ class GearPanel extends JPanel
 		{
 			shownStyle = style;
 			styleFor = who;
+			plugin.showStyle(style);
 			render();
 		});
 		tab.setBorder(new EmptyBorder(3, 4, 3, 4));
@@ -542,7 +726,7 @@ class GearPanel extends JPanel
 		}
 	}
 
-	private static Color styleColor(CombatStyle style)
+	static Color styleColor(CombatStyle style)
 	{
 		switch (style)
 		{
@@ -740,17 +924,22 @@ class GearPanel extends JPanel
 	private boolean section(String name)
 	{
 		final boolean isOpen = open.contains(name);
-		final JPanel line = new JPanel(new BorderLayout());
-		line.setOpaque(false);
-		line.add(plain(name, isOpen ? ORANGE : Color.WHITE), BorderLayout.CENTER);
-		line.add(plain(isOpen ? "-" : "+", ORANGE), BorderLayout.EAST);
 		content.add(Box.createVerticalStrut(3));
-		content.add(clickable(line, TAB, () -> toggle(name)));
+		content.add(clickable(sectionLine(name, isOpen), TAB, () -> toggle(name)));
 		if (isOpen)
 		{
 			content.add(Box.createVerticalStrut(3));
 		}
 		return isOpen;
+	}
+
+	static JPanel sectionLine(String name, boolean isOpen)
+	{
+		final JPanel line = new JPanel(new BorderLayout());
+		line.setOpaque(false);
+		line.add(plain(name, isOpen ? ORANGE : Color.WHITE), BorderLayout.CENTER);
+		line.add(plain(isOpen ? "-" : "+", ORANGE), BorderLayout.EAST);
+		return line;
 	}
 
 	static JButton button(String text, Color background, Color foreground, Runnable action)

@@ -36,7 +36,9 @@ public class PlacesTest
 	public void everyPlaceIsUsable()
 	{
 		final List<Places.Place> all = new ArrayList<>(places.getAreas());
-		all.addAll(places.getBosses().values());
+		places.getBosses().values().forEach(all::addAll);
+		places.getNamed().values().forEach(all::addAll);
+		places.getWildernessNamed().values().forEach(all::addAll);
 		places.getTasks().forEach(t -> all.addAll(t.getPlaces()));
 		places.getWilderness().forEach(t -> all.addAll(t.getPlaces()));
 		assertTrue(all.size() > 500);
@@ -157,5 +159,16 @@ public class PlacesTest
 		assertEquals(SlayerMaster.NIEVE, MasterChoice.LAST_USED.resolve(6));
 		assertNull(MasterChoice.LAST_USED.resolve(0));
 		assertEquals(SlayerMaster.DURADEL, MasterChoice.DURADEL.resolve(6));
+	}
+
+	@Test
+	public void bossesAndLeftoverTasksHaveRoutes()
+	{
+		for (String boss : List.of("Vorkath", "Zulrah", "The Giant Mole", "Barrows Brothers", "Vardorvis", "The Phantom Muspah"))
+		{
+			assertFalse(boss, places.forTask(task(SlayerTask.BOSS_TARGET, 0, SlayerMaster.DURADEL, boss)).isEmpty());
+		}
+		assertEquals("virer_hunting_ground", places.forTask(task(9999, 0, SlayerMaster.MORTIMER, "Venators")).get(0).getKey());
+		assertEquals("magic_axe_hut", places.forTask(task(91, 0, SlayerMaster.KRYSTILIA, "Magic axes")).get(0).getKey());
 	}
 }

@@ -74,8 +74,21 @@ class Places
 	 */
 	@Getter
 	private List<Place> areas;
+	/**
+	 * By lower-case boss name without "the", the main place first
+	 */
 	@Getter
-	private Map<String, Place> bosses;
+	private Map<String, List<Place>> bosses;
+	/**
+	 * Places for tasks that have none in {@link #tasks}, by lower-case name
+	 */
+	@Getter
+	private Map<String, List<Place>> named;
+	/**
+	 * The same for Krystilia's tasks
+	 */
+	@Getter
+	private Map<String, List<Place>> wildernessNamed;
 
 	static Places load(Gson gson)
 	{
@@ -98,16 +111,15 @@ class Places
 		if (task.getTargetId() == SlayerTask.BOSS_TARGET)
 		{
 			final String boss = task.getName().toLowerCase(Locale.ENGLISH).replaceFirst("^the ", "");
-			final Place place = bosses.get(boss);
-			return place == null ? List.of() : List.of(place);
+			return bosses.getOrDefault(boss, List.of());
 		}
 
 		if (task.getMasterId() == SlayerMaster.KRYSTILIA.getId())
 		{
-			return find(wilderness, task.getTargetId());
+			return orNamed(find(wilderness, task.getTargetId()), wildernessNamed, task);
 		}
 
-		final List<Place> places = find(tasks, task.getTargetId());
+		final List<Place> places = orNamed(find(tasks, task.getTargetId()), named, task);
 		if (task.getAreaId() <= 0)
 		{
 			return places;
@@ -125,6 +137,11 @@ class Places
 			}
 		}
 		return List.of();
+	}
+
+	private static List<Place> orNamed(List<Place> places, Map<String, List<Place>> byName, SlayerTask task)
+	{
+		return places.isEmpty() ? byName.getOrDefault(task.getName().toLowerCase(Locale.ENGLISH), List.of()) : places;
 	}
 
 	private static List<Place> find(List<TaskPlaces> list, int id)

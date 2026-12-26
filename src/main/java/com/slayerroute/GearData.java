@@ -45,6 +45,28 @@ class GearData
 		private boolean mixed;
 		private int maxHit;
 		private int hitpoints;
+		/**
+		 * Side length in tiles
+		 */
+		private int size = 1;
+		/**
+		 * Magic attack bonus, which the twisted bow looks at
+		 */
+		private int magicBonus;
+		private boolean poison;
+		private boolean venom;
+		/**
+		 * Combat styles that do nothing to it: melee, ranged or magic
+		 */
+		private List<String> immune = List.of();
+		/**
+		 * Flying or out of reach, so of all melee weapons only halberds hit it
+		 */
+		private boolean halberdOnly;
+		/**
+		 * A vampyre that only takes damage from flails and blisterwood weapons
+		 */
+		private boolean vampyre;
 		private int defenceLevel;
 		private int magicLevel;
 		/**
@@ -233,6 +255,18 @@ class GearData
 			}
 		}
 		return missing;
+	}
+
+	/**
+	 * Whether a monster counts for a task, by the names of the task's monsters and bosses
+	 */
+	boolean isTarget(String task, String monster)
+	{
+		final TaskInfo info = find(task);
+		final String key = key(monster);
+		// Elves have guards too, but most guards in the game are not elves
+		return key.equals(key(task)) || info != null && !key.equals("guard")
+			&& info.getVariants().stream().anyMatch(v -> key(v.getName()).equals(key));
 	}
 
 	/**

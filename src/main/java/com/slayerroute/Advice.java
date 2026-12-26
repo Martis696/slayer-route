@@ -56,4 +56,8 @@ class Advice
 	 * Ids of the items the player wears now
 	 */
 	Set<Integer> worn;
+	/**
+	 * Potions, food and a cannon for this monster, by the style they are for
+	 */
+	Map<CombatStyle, List<Supplies.Supply>> supplies;
 }

@@ -68,7 +68,60 @@ BOSSES = {
     "k'ril tsutsaroth": 'god_wars_dungeon', "kree'arra": 'god_wars_dungeon', 'alchemical hydra': 'karuulm_slayer_dungeon',
     'cave kraken boss': 'kraken_cove', 'grotesque guardians': 'slayer_tower', 'kalphite queen': 'kalphite_lair',
     'thermonuclear smoke devil': 'smoke_devil_dungeon', 'sarachnis': 'forthos_dungeon', 'tztok-jad': 'tzhaar_city',
-    'tzkal-zuk': 'tzhaar_city', 'cerberus': 'taverley_dungeon', 'barrows brothers': 'barrows',
+    'tzkal-zuk': 'tzhaar_city', 'cerberus': 'taverley_dungeon',
+}
+
+
+def boss(key, name, point, usual=None, wilderness=False, **more):
+    place = {'key': key, 'name': name, 'points': [point], 'inside': more.pop('inside', True), 'cannon': 'no'}
+    if usual:
+        place['usual'] = usual
+    if wilderness:
+        place['wilderness'] = True
+    return {**place, **more}
+
+
+DT2 = ['DESERT_TREASURE_II__THE_FALLEN_EMPIRE']
+# Bosses with a place of their own. Coordinates come from Slayer Companion's location list and Shortest Path's own
+# teleport tables. Each was checked with ReachabilityCheck on Shortest Path 31ac907. No route: Duke Sucellus.
+BOSS_PLACES = {
+    'abyssal sire': [boss('abyssal_nexus', 'Abyssal Nexus', [3039, 4800, 0], 'Fairy ring DIP', skills={'SLAYER': 85})],
+    'barrows brothers': [boss('barrows', 'Barrows', [3565, 3289, 0], "Barrows Teleport or Mort'ton minigame teleport",
+                              finished=['PRIEST_IN_PERIL'], note='Bring a spade.')],
+    'callisto': [boss('callistos_den', "Callisto's Den", [3290, 3848, 0], wilderness=True, combat='multi'),
+                 boss('hunters_end', "Hunter's End (Artio)", [3116, 3679, 0], wilderness=True, combat='single')],
+    'chaos elemental': [boss('rogues_castle', "Rogues' Castle", [3261, 3927, 0], wilderness=True, combat='multi')],
+    'chaos fanatic': [boss('west_of_lava_maze', 'West of the Lava Maze', [2979, 3846, 0], wilderness=True, combat='single')],
+    'crazy archaeologists': [
+        boss('tar_swamp', 'Fossil Island (Deranged archaeologist)', [3685, 3698, 0], 'Digsite pendant to Fossil Island',
+             finished=['BONE_VOYAGE'], combat='single', note='Not for a Konar task.'),
+        boss('ruins_west', 'Ruins (Crazy archaeologist)', [2977, 3702, 0], wilderness=True, combat='single')],
+    'dagannoth kings': [boss('waterbirth_island', 'Waterbirth Island Dungeon', [2523, 3739, 0], 'Waterbirth Teleport',
+                             inside=False, combat='multi')],
+    'deranged archaeologist': [boss('tar_swamp', 'Fossil Island tar swamp', [3685, 3698, 0], 'Digsite pendant to Fossil Island',
+                                    finished=['BONE_VOYAGE'], combat='single')],
+    'giant mole': [boss('mole_hole', 'Falador Park mole hill', [2985, 3387, 0], 'Falador Teleport', inside=False, combat='multi',
+                        note='Bring a spade to dig in, and a light source.')],
+    'king black dragon': [boss('king_black_dragon_lair', 'King Black Dragon Lair', [2273, 4695, 0], wilderness=True, combat='multi')],
+    'leviathan': [boss('the_scar', 'The Scar', [2076, 6372, 0], 'Ring of shadows to The Scar', finished=DT2, combat='single')],
+    'maggot king': [boss('maggot_king_lair', "Vampyrium (Maggot King's lair)", [2678, 7850, 0], finished=['THE_BLOOD_MOON_RISES'],
+                         skills={'SLAYER': 74}, combat='single')],
+    'phantom muspah': [boss('ghorrock_dungeon', 'Ghorrock Dungeon', [2909, 10317, 0], 'Ring of shadows to Ghorrock Dungeon',
+                            finished=['SECRETS_OF_THE_NORTH'], combat='single')],
+    'scorpia': [boss('scorpia_cave', 'Scorpion Pit cave', [3233, 10341, 0], wilderness=True, combat='multi')],
+    'shellbane gryphon': [boss('shellbane_gryphon_cave', 'Shellbane Gryphon Cave', [3175, 2478, 0], finished=['TROUBLED_TORTUGANS'],
+                               skills={'SLAYER': 51}, combat='single')],
+    'vardorvis': [boss('the_stranglewood', 'The Stranglewood', [1128, 3417, 0], 'Ring of shadows to The Stranglewood', finished=DT2,
+                       combat='single')],
+    'venenatis': [boss('silk_chasm', 'Silk Chasm', [3319, 3798, 0], wilderness=True, combat='multi'),
+                  boss('web_chasm', 'Web Chasm (Spindel)', [3181, 3743, 0], wilderness=True, combat='single')],
+    "vet'ion": [boss('vetions_rest', "Vet'ion's Rest", [3219, 3788, 0], wilderness=True, combat='multi'),
+                boss('skeletal_tomb', "Skeletal Tomb (Calvar'ion)", [3164, 3672, 0], wilderness=True, combat='single')],
+    'vorkath': [boss('ungael', 'Ungael', [2272, 4051, 0], 'Fremennik Sea Boots or Rellekka, then the boat', finished=['DRAGON_SLAYER_II'],
+                     combat='single')],
+    'whisperer': [boss('lassar_undercity', 'Lassar Undercity', [2656, 6369, 0], 'Ring of shadows to Lassar Undercity', finished=DT2,
+                       combat='single')],
+    'zulrah': [boss('zul_andra', 'Zul-Andra', [2213, 3056, 0], 'Zul-andra teleport scroll', finished=['REGICIDE'], combat='single')],
 }
 
 
@@ -151,11 +204,33 @@ for name, key in BOSSES.items():
     loc = locations[key]
     o = option(key, 0, None, loc.get('entrance'))
     if o:
-        bosses[name] = o
+        bosses[name] = [o]
     else:
         missing.append('boss ' + name)
+bosses.update(BOSS_PLACES)
 
-json.dump({'tasks': tasks, 'wilderness': wilderness, 'areas': areas, 'bosses': bosses}, open(sys.argv[2], 'w'),
+# Tasks Slayer Sensei has no routable place for, by lower-case name. Same source and check as BOSS_PLACES.
+named = {
+    'venators': [boss('virer_hunting_ground', 'Virer Hunting Ground', [2511, 7748, 0], finished=['THE_BLOOD_MOON_RISES'],
+                      skills={'SLAYER': 74}, combat='single'),
+                 boss('apsul_hunting_ground', 'Apsul Hunting Ground', [2583, 7760, 0], finished=['THE_BLOOD_MOON_RISES'],
+                      skills={'SLAYER': 74}, combat='single')],
+    'warped creatures': [boss('poison_waste_dungeon', 'Poison Waste Dungeon', [2337, 3111, 0], finished=['THE_PATH_OF_GLOUPHRIE'],
+                              inside=False, combat='multi', cannon='yes')],
+    'killerwatts': [boss('killerwatt_plane', 'Killerwatt plane', [2656, 5210, 2], finished=['ERNEST_THE_CHICKEN'],
+                         skills={'SLAYER': 37}, combat='single')],
+}
+wilderness_named = {
+    'magic axes': [boss('magic_axe_hut', 'Magic Axe Hut', [3190, 3959, 0], wilderness=True, skills={'THIEVING': 23}, combat='single',
+                        note='Bring a lockpick.')],
+    'mammoths': [boss('west_of_the_chaos_temple', 'West of the Chaos Temple', [3171, 3594, 0], wilderness=True, combat='single',
+                      cannon='yes')],
+    'moss giants': [boss('south_east_of_the_lava_maze', 'South-east of the Lava Maze', [3145, 3812, 0], wilderness=True,
+                         combat='single', cannon='yes')],
+}
+
+json.dump({'tasks': tasks, 'wilderness': wilderness, 'areas': areas, 'bosses': bosses, 'named': named,
+           'wildernessNamed': wilderness_named}, open(sys.argv[2], 'w'),
           separators=(',', ':'), ensure_ascii=True)
 print(len(tasks), 'tasks,', sum(len(t['places']) for t in tasks), 'places,', len(wilderness), 'wilderness tasks,',
       len(areas), 'areas,', len(bosses), 'bosses')

@@ -4,7 +4,13 @@ A RuneLite plugin for Slayer, all in one side panel:
 
 - **Route:** shows the way to your Slayer task, and to your Slayer master when the task is done.
 - **Gear:** the protection prayer, weakness, must-bring items and the best gear you own for your task, or any monster you search.
-- **Warnings:** a soft sound before your health or prayer runs out, for when you look away from the game.
+- **Tasks:** whether a task is worth doing, which task to pick from Mortimer, and your own XP and kills per hour.
+- **Bank:** outlines the best gear for your task while your bank is open.
+- **Sounds:** a soft sound before your health or prayer runs out, or when a superior appears, for when you look away.
+
+| Route | Gear | Tasks |
+|---|---|---|
+| ![Route tab](docs/route.png) | ![Gear tab](docs/gear.png) | ![Tasks tab](docs/tasks.png) |
 
 > **Needs the Shortest Path plugin for the route.** The plugin works out where to go, and [Shortest Path](https://runelite.net/plugin-hub/show/shortest-path) draws the route. Install both from the Plugin Hub and make sure both are turned on. Without Shortest Path you only get the place name, the usual way there and a pin on the world map, and the side panel shows a warning.
 
@@ -21,6 +27,12 @@ A RuneLite plugin for Slayer, all in one side panel:
 - You finish a task: to your Slayer master. This is the last one you used, unless you choose one in the settings.
 - You press a button in the side panel.
 
+## When the route stops
+
+- You arrive.
+- You hit a monster that counts for your task, wherever you are. Turn this off with "Stop when you attack" in the settings. Konar's and Krystilia's tasks only count in one area, so there it waits for a kill that counts.
+- You press **Stop**.
+
 ## How it picks a place
 
 - Places are listed best first. The first one you have the quests and levels for is used.
@@ -35,13 +47,24 @@ A RuneLite plugin for Slayer, all in one side panel:
 - **Gear first:** the outfit is laid out like the game's worn equipment tab, so it fits on screen without scrolling. A green frame means you already wear the item. Point at an item for its name, or click it for the wiki.
 - **Monster card:** kills left, protection prayer and weakness at a glance. Click it to pick another version or boss.
 - **Foldable sections:** prayer tips, must-bring items, full weakness, the item list and how the numbers are worked out. Items you are missing are always shown in red above the gear.
-- **Best gear you own:** the outfit with the most damage per second for melee, ranged and magic, worked out with the wiki's damage formulas from your real levels and everything you own. It counts the Slayer helmet (as if on task), salve amulets, dragon hunter weapons, Arclight, keris, leaf-bladed weapons and elemental weaknesses, skips gear you can't wear, and keeps must-wear items like earmuffs or an anti-dragon shield. Not counted yet: special attacks, Void and other set effects, and most unique weapon effects. **Assume boosts** in the settings adds potions, or potions and prayers.
+- **Best gear you own:** the outfit with the most damage per second for melee, ranged and magic, worked out with the wiki's damage formulas from your real levels and everything you own. It counts the Slayer helmet (as if on task), salve amulets, Void, crystal, obsidian and Inquisitor's sets, the twisted bow, scythe and Osmumten's fang, dragon, demon and kalphite weapons, leaf-bladed weapons and elemental weaknesses. It skips gear you can't wear or that doesn't work on the monster, and keeps must-wear items like earmuffs or an anti-dragon shield. Not counted: special attacks, enchanted bolt effects and effects that build up. **Assume boosts** in the settings adds potions, or potions and prayers.
+- **Supplies:** potions, food, antifire and a cannon where the place allows one, with what you already have marked.
+- **What should I buy next?** Compares gear on the Grand Exchange with what you own, for this monster or for the tasks you do most. It shows the best value and the biggest boost, the price, and a quest you still need. You can set a budget in the settings. Prices are RuneLite's, and for untradeable gear they are the price of its parts.
+- **In your bank:** the best outfit for the style you are looking at has a coloured outline, and must-bring items an orange one. Turn it off in the settings.
 - Open your bank once so it knows what you own. Search any task, monster or boss from the search bar.
 - With [Best Gear Setup](https://runelite.net/plugin-hub/show/best-gear-setup) installed you can compare there with one click.
 
-## Low health and prayer warning
+## Tasks tab
 
-Turn each sound on or off with the **Health** and **Prayer** speaker buttons at the top of the side panel.
+- **Do, skip or block** for XP and for money, on this tab and on the Route tab.
+- **Mortimer:** all of his tasks, from best to block. He only gives tasks with superiors, and skipping one costs 100 points.
+- **Your numbers:** kills left, time left, and kills and Slayer XP per hour for each task. Breaks over 5 minutes don't count. They are saved per account, on your computer or in your RuneLite profile.
+
+The advice is a guide based on the wiki's task tables. Your gear and goals can make another choice better.
+
+## Warning sounds
+
+Turn each sound on or off with the **HP**, **Prayer** and **Boss** speaker buttons at the top of the side panel. **Boss** is for superior Slayer monsters.
 
 A soft chime plays when your hitpoints drop below a share of your Hitpoints level (35% by default), and a higher chime when your prayer points drop below a number (15 by default) while a prayer is on. It repeats every 10 seconds while you stay low. You can change the levels, volume and repeat, warn only on a Slayer task, or also send a RuneLite notification.
 
@@ -49,8 +72,8 @@ A soft chime plays when your hitpoints drop below a share of your Hitpoints leve
 
 - Some places only have a route to the entrance. The panel says so.
 - The Charred Dungeon, the Barrows crypt and the Viyeldi Caves are left out, because Shortest Path has no way in.
-- No checked place: Warped creatures, Killerwatts, and Krystilia's Magic axes, Mammoths and Moss giants.
-- No route for many boss tasks, including Vorkath, Zulrah, Giant Mole, Barrows and the Desert Treasure II bosses.
+- Warped creatures only have a route to the entrance, and Duke Sucellus has no route.
+- Some bosses are reached by boat, a portal or an instance. Those routes stop at the last place you can walk to.
 - No route for Konar's Waterfall Dungeon, Kebos Swamp, Poison Waste Dungeon or Wyrmscraig when the task's own list does not include them.
 
 ## Run it from source (developers)
@@ -66,6 +89,6 @@ To run the unit tests: `gradlew.bat test`
 
 ## Data
 
-Monster, prayer and item data in `gear.json` and `items.json` comes from the Old School RuneScape Wiki under CC BY-NC-SA 3.0, see `LICENSE-DATA.md`. `tools/build_gear.py` builds them.
+Monster, prayer and item data in `gear.json` and `items.json`, and the task advice in `advice.json`, comes from the Old School RuneScape Wiki under CC BY-NC-SA 3.0, see `LICENSE-DATA.md`. `tools/build_gear.py` builds them.
 
-Places come from [Slayer Sensei](https://github.com/rRexhepi/slayer-sensei) (BSD 2-Clause, see `THIRD_PARTY_LICENSES`). `tools/build_places.py` turns them into `places.json`. Every place and Slayer master was checked against the map in Shortest Path commit `e12fa009`, ignoring quest, level and item requirements.
+Places come from [Slayer Sensei](https://github.com/rRexhepi/slayer-sensei) (BSD 2-Clause, see `THIRD_PARTY_LICENSES`), with boss places added by hand. `tools/build_places.py` turns them into `places.json`. Every place and Slayer master was checked against the map in Shortest Path commit `e12fa009`, ignoring quest, level and item requirements.

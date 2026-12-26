@@ -16,6 +16,7 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.NPC;
 import net.runelite.api.Player;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
@@ -23,6 +24,7 @@ import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
@@ -44,9 +46,10 @@ import net.runelite.client.util.Text;
 @Slf4j
 @PluginDescriptor(
 	name = "Marti's Slayer Route",
-	description = "Routes you to your Slayer task and master, shows prayers, weaknesses and the best gear you own,"
-		+ " and warns you before health or prayer runs out. Needs the Shortest Path plugin to draw the route.",
-	tags = {"slayer", "task", "route", "path", "map", "master", "gear", "prayer", "bank", "boss", "warning", "afk"}
+	description = "Routes you to your Slayer task and master, shows prayers, weaknesses, the best gear you own"
+		+ " and what to buy next, and warns you on low health, low prayer and superiors. Needs the Shortest Path plugin to draw the route.",
+	tags = {"slayer", "task", "route", "path", "map", "master", "gear", "prayer", "bank", "boss", "warning", "afk", "superior",
+		"mortimer"}
 )
 public class SlayerRoutePlugin extends Plugin
 {
@@ -100,6 +103,12 @@ public class SlayerRoutePlugin extends Plugin
 	@Inject
 	private LowStatWarning lowStatWarning;
 
+	@Inject
+	private TaskTracker taskTracker;
+
+	@Inject
+	private BankOverlay bankOverlay;
+
 	// Everything below is only touched on the client thread, apart from the panel's own contents
 	private final TaskWatcher watcher = new TaskWatcher();
 	private final List<WorldMapPoint> mapPoints = new ArrayList<>();
@@ -107,6 +116,10 @@ public class SlayerRoutePlugin extends Plugin
 	@Getter(AccessLevel.PACKAGE)
 	@Nullable
 	private Route route;
+	/**
+	 * Whether the route goes to the task's monsters, and not to a Slayer master
+	 */
+	private boolean toTask;
 	private int ticksSinceLogin;
 	private BufferedImage icon;
 
@@ -124,7 +137,7 @@ public class SlayerRoutePlugin extends Plugin
 	{
 		places = Places.load(gson);
 		icon = ImageUtil.loadImageResource(SlayerRoutePlugin.class, "icon.png");
-		panel = new SlayerRoutePanel(this, gearAdvisor.createPanel(), icon);
+		panel = new SlayerRoutePanel(this, gearAdvisor.createPanel(), TaskAdvice.load(gson), icon);
 		navButton = NavigationButton.builder()
 			.tooltip("Marti's Slayer Route")
 			.icon(icon)
@@ -133,19 +146,25 @@ public class SlayerRoutePlugin extends Plugin
 			.build();
 		clientToolbar.addNavigation(navButton);
 		overlayManager.add(overlay);
+		overlayManager.add(bankOverlay);
 		updateShortestPathNotice();
 		updateSounds();
-		gearAdvisor.startUp(panel.getGear());
+		gearAdvisor.startUp(panel.getGear(), places);
+		taskTracker.startUp(panel.getTasks());
 		eventBus.register(gearAdvisor);
 		eventBus.register(lowStatWarning);
+		eventBus.register(taskTracker);
 	}
 
 	@Override
 	protected void shutDown()
 	{
+		eventBus.unregister(taskTracker);
 		eventBus.unregister(lowStatWarning);
 		eventBus.unregister(gearAdvisor);
 		gearAdvisor.shutDown();
+		taskTracker.shutDown();
+		overlayManager.remove(bankOverlay);
 		overlayManager.remove(overlay);
 		clientToolbar.removeNavigation(navButton);
 		navButton = null;
@@ -156,6 +175,7 @@ public class SlayerRoutePlugin extends Plugin
 			watcher.reset();
 			ticksSinceLogin = 0;
 			lowStatWarning.reset();
+			taskTracker.reset();
 		});
 	}
 
@@ -194,11 +214,48 @@ public class SlayerRoutePlugin extends Plugin
 			routeToMaster();
 		}
 
+		// A kill that counted, in case the hit wasn't recognised by the monster's name
+		if (change == TaskWatcher.Change.NONE && now != null && before != null && now.getRemaining() < before.getRemaining())
+		{
+			stopAtMonster();
+		}
+
 		final Player player = client.getLocalPlayer();
 		if (route != null && player != null && route.hasArrived(WorldPoint.fromLocalInstance(client, player.getLocalLocation())))
 		{
 			// Shortest Path removes its own line on arrival
 			clearRoute();
+		}
+	}
+
+	@Subscribe
+	public void onHitsplatApplied(HitsplatApplied event)
+	{
+		final SlayerTask task = watcher.getTask();
+		if (route == null || !toTask || task == null || !event.getHitsplat().isMine() || !(event.getActor() instanceof NPC))
+		{
+			return;
+		}
+		// These tasks only count in one area, so a hit elsewhere says nothing; a counted kill does
+		if (task.getAreaName() != null || task.getMasterId() == SlayerMaster.KRYSTILIA.getId())
+		{
+			return;
+		}
+		final String name = event.getActor().getName();
+		if (name != null && gearAdvisor.isTarget(task, Text.removeTags(name)))
+		{
+			stopAtMonster();
+		}
+	}
+
+	/**
+	 * The player has found the monsters, so the route is no longer needed
+	 */
+	private void stopAtMonster()
+	{
+		if (toTask && config.stopOnAttack())
+		{
+			stopRoute();
 		}
 	}
 
@@ -242,7 +299,8 @@ public class SlayerRoutePlugin extends Plugin
 		{
 			final boolean health = config.lowHealthWarning();
 			final boolean prayer = config.lowPrayerWarning();
-			SwingUtilities.invokeLater(() -> target.setSounds(health, prayer));
+			final boolean superior = config.superiorSound();
+			SwingUtilities.invokeLater(() -> target.setSounds(health, prayer, superior));
 		}
 	}
 
@@ -252,6 +310,14 @@ public class SlayerRoutePlugin extends Plugin
 	void toggleHealthSound()
 	{
 		configManager.setConfiguration(SlayerRouteConfig.GROUP, SlayerRouteConfig.LOW_HEALTH, !config.lowHealthWarning());
+	}
+
+	/**
+	 * Can be called from any thread.
+	 */
+	void toggleSuperiorSound()
+	{
+		configManager.setConfiguration(SlayerRouteConfig.GROUP, SlayerRouteConfig.SUPERIOR, !config.superiorSound());
 	}
 
 	/**
@@ -291,6 +357,7 @@ public class SlayerRoutePlugin extends Plugin
 				return;
 			}
 
+			toTask = true;
 			final String title = task.getRemaining() + " x " + task.getName();
 			final List<Choice> choices = getChoices(task);
 			final Choice chosen = choose(task, choices);
@@ -343,6 +410,7 @@ public class SlayerRoutePlugin extends Plugin
 			{
 				return;
 			}
+			toTask = false;
 			final SlayerMaster master = config.master().resolve(client.getVarbitValue(VarbitID.SLAYER_MASTER));
 			if (master == null)
 			{

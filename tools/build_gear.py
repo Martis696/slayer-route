@@ -1,6 +1,6 @@
 """Builds gear.json from Slayer Companion's wiki-derived data.
 
-Usage: python3 tools/build_gear.py <slayer-companion checkout> <best-gear-setup checkout> src/main/resources/com/slayergear/gear.json
+Usage: python3 tools/build_gear.py <slayer-companion checkout> <best-gear-setup checkout> src/main/resources/com/slayerroute/gear.json
 
 The output is derived from the Old School RuneScape Wiki and stays under CC BY-NC-SA 3.0, see LICENSE-DATA.md.
 """
@@ -14,6 +14,8 @@ wiki = {}
 PRAYER = {'MELEE': 'melee', 'MISSILES': 'ranged', 'MAGIC': 'magic'}
 rules = json.load(open(os.path.join(bgs, 'src/main/resources/com/bestgearsetup/encounter-prayers.json')))['rules']
 
+
+HALBERD_ONLY = {'Aviansie', 'Wingman Skree', 'Flockleader Geerin', 'Flight Kilisa', "Kree'arra", 'Zulrah', 'Dawn'}
 
 def rule_for(name):
     # Same matching as Best Gear Setup's Overheads: a name, one of its versions, or a "prefix:" name start
@@ -112,7 +114,25 @@ def summary(ms):
         note = None
     first = ms[0]
     names = ' '.join(m['name'].lower() for m in ms)
+    known = [w for w in (wiki_entry(m) for m in ms) if w]
+    traits = [{a['name'] for a in w['attributes']} for w in known]
+
+    def every(*names):
+        return bool(traits) and all(t & set(names) for t in traits)
+    # Styles that do nothing at all to every version
+    immune = [style for style, names in (
+        ('melee', ('melee immune', 'magic only', 'ranged only')),
+        ('ranged', ('ranged immune', 'magic only', 'melee only')),
+        ('magic', ('magic immune', 'melee only', 'ranged only'))) if every(*names)]
     return {
+        'size': round(sum(w['size'] for w in known) / len(known)) if known else 1,
+        'magicBonus': round(sum(w['magicAttackBonus'] or 0 for w in known) / len(known)) if known else 0,
+        'poison': any(m['poisonous'] for m in ms),
+        'venom': any(m['venomous'] for m in ms),
+        'immune': immune,
+        # In the air or out of reach, so only halberds work of all melee weapons
+        'halberdOnly': all(m['name'].split(' (')[0] in HALBERD_ONLY for m in ms),
+        'vampyre': every('vampyre (t2)', 'vampyre (t3)'),
         'defenceLevel': round(sum(m['defenceLevel'] for m in ms) / len(ms)),
         'magicLevel': round(sum(m['magicLevel'] for m in ms) / len(ms)),
         'armour': {'light': round(d['light']), 'standard': round(d['standard']), 'heavy': round(d['heavy'])},
@@ -189,6 +209,11 @@ for t in tasks:
     task.update(summary(main_monsters or normal or ms))
     result.append(task)
 
+# Gear that can't be used on slayer monsters: Bounty Hunter's, the Gauntlet's, and Deadman and league gear, plus one event reward
+UNUSABLE = re.compile(r"\((bh|deadman|deadman mode|attuned|basic|perfected|beta|the gauntlet)\)|blighted|^starter |^echo (?!boots)|^corrupted "
+                      r"|^wilderness champion amulet", re.I)
+UNUSABLE_SOURCE = re.compile(r"League|Grid Master|From Echo |Gauntlet|Deadman|From Bounty Hunter Store")
+
 items = {}
 for e in json.load(open(os.path.join(res, 'equipment.json'))):
     entry = {'n': e['name']}
@@ -196,6 +221,10 @@ for e in json.load(open(os.path.join(res, 'equipment.json'))):
         entry['c'] = e['category']
     if e.get('skillReqs'):
         entry['r'] = {k.upper(): v for k, v in e['skillReqs'].items()}
+    if e.get('questReqs'):
+        entry['q'] = e['questReqs']
+    if UNUSABLE.search(e['name']) or UNUSABLE_SOURCE.search(e.get('source') or ''):
+        entry['x'] = True
     items[e['itemId']] = entry
 json.dump({'source': 'Old School RuneScape Wiki via Slayer Companion, CC BY-NC-SA 3.0', 'items': items},
           open(os.path.join(os.path.dirname(out), 'items.json'), 'w'), separators=(',', ':'))

@@ -86,4 +86,61 @@ public class GearFinderTest
 		assertTrue(GearFinder.isUnusable(OwnedItem.builder().id(1).name("Dharok's platebody 0").slot(4).build()));
 		assertFalse(GearFinder.isUnusable(OwnedItem.builder().id(1).name("Dharok's platebody").slot(4).build()));
 	}
+
+	@Test
+	public void findsVoidThoughNoSinglePieceHelps()
+	{
+		final OwnedItem torso = OwnedItem.builder().id(20).name("Fighter torso").slot(4).str(4).build();
+		final List<OwnedItem> bank = List.of(DpsCalcTest.WHIP, torso,
+			OwnedItem.builder().id(21).name("Void melee helm").slot(0).build(), OwnedItem.builder().id(22).name("Void knight top").slot(4).build(),
+			OwnedItem.builder().id(23).name("Void knight robe").slot(7).build(), OwnedItem.builder().id(24).name("Void knight gloves").slot(9).build());
+		final DpsCalc.Result melee = GearFinder.find(bank, LEVELS, MAXED, DpsCalcTest.target(100), "Test", Map.of()).get(CombatStyle.MELEE);
+		assertEquals(22, melee.getGear().get(4).getId());
+		assertEquals(28, melee.getMaxHit());
+	}
+
+	@Test
+	public void immuneStylesAreLeftOut()
+	{
+		final GearData.Profile target = DpsCalcTest.target(1);
+		TestAccess.set(target, "immune", List.of("melee"));
+		assertTrue(GearFinder.find(List.of(DpsCalcTest.WHIP), LEVELS, MAXED, target, "Test", Map.of()).isEmpty());
+	}
+
+	@Test
+	public void onlyHalberdsReachFlyingMonsters()
+	{
+		final GearData.Profile target = DpsCalcTest.target(1);
+		TestAccess.set(target, "halberdOnly", true);
+		final OwnedItem halberd = OwnedItem.builder().id(30).name("Dragon halberd").slot(3).twoHanded(true).aslash(95).str(89).speed(7).category("Polearm").build();
+		final DpsCalc.Result melee = GearFinder.find(List.of(DpsCalcTest.WHIP, halberd), LEVELS, MAXED, target, "Aviansie", Map.of()).get(CombatStyle.MELEE);
+		assertEquals(30, melee.getGear().get(DpsCalc.WEAPON).getId());
+	}
+
+	@Test
+	public void unusualCrossbowsUseTheirOwnAmmo()
+	{
+		final OwnedItem dragonBolts = ammo(40, "Opal dragon bolts (e)", 122);
+		final OwnedItem antler = ammo(41, "Moonlight antler bolts", 60);
+		final OwnedItem rack = ammo(42, "Bolt rack", 55);
+		final OwnedItem javelin = ammo(43, "Rune javelin", 124);
+		final OwnedItem kebbit = ammo(44, "Kebbit bolts", 28);
+		final List<OwnedItem> all = List.of(dragonBolts, antler, rack, javelin, kebbit);
+		assertEquals(antler, DpsCalc.ammoFor(crossbow("Hunters' sunlight crossbow"), all, null));
+		assertEquals(rack, DpsCalc.ammoFor(crossbow("Karil's crossbow 75"), all, null));
+		assertEquals(javelin, DpsCalc.ammoFor(crossbow("Heavy ballista"), all, null));
+		assertEquals(kebbit, DpsCalc.ammoFor(crossbow("Hunters' crossbow"), all, null));
+		assertEquals(dragonBolts, DpsCalc.ammoFor(crossbow("Dragon hunter crossbow"), all, null));
+		assertEquals(null, DpsCalc.ammoFor(crossbow("Rune crossbow"), all, null));
+	}
+
+	private static OwnedItem ammo(int id, String name, int strength)
+	{
+		return OwnedItem.builder().id(id).name(name).slot(DpsCalc.AMMO).rstr(strength).build();
+	}
+
+	private static OwnedItem crossbow(String name)
+	{
+		return OwnedItem.builder().id(50).name(name).slot(3).arange(80).speed(6).category("Crossbow").build();
+	}
 }

@@ -20,6 +20,12 @@ public interface SlayerRouteConfig extends Config
 	String BANK_SAVED = "bankSaved";
 	String LOW_HEALTH = "lowHealthWarning";
 	String LOW_PRAYER = "lowPrayerWarning";
+	String SUPERIOR = "superiorSound";
+	/**
+	 * Per account: coins and platinum last seen in the bank, and kills, XP and time per task
+	 */
+	String BANK_COINS = "bankCoins";
+	String TASK_STATS = "taskStats";
 
 	@ConfigSection(
 		name = "Route",
@@ -36,8 +42,8 @@ public interface SlayerRouteConfig extends Config
 	String gearSection = "gear";
 
 	@ConfigSection(
-		name = "Low health and prayer warning",
-		description = "A soft sound before your health or prayer runs out, for when you look away from the game",
+		name = "Warning sounds",
+		description = "A soft sound before your health or prayer runs out, or when a superior appears, for when you look away",
 		position = 2
 	)
 	String warningSection = "warning";
@@ -62,6 +68,18 @@ public interface SlayerRouteConfig extends Config
 		section = routeSection
 	)
 	default boolean routeOnCheck()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "stopOnAttack",
+		name = "Stop when you attack",
+		description = "Remove the route once you hit a monster for your task, even if you went somewhere else",
+		position = 8,
+		section = routeSection
+	)
+	default boolean stopOnAttack()
 	{
 		return true;
 	}
@@ -152,6 +170,31 @@ public interface SlayerRouteConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "bankHighlight",
+		name = "Highlight gear in the bank",
+		description = "Outline the best gear for your task, and its must-bring items, while your bank is open",
+		position = 12,
+		section = gearSection
+	)
+	default boolean bankHighlight()
+	{
+		return true;
+	}
+
+	@Range(max = 10_000)
+	@ConfigItem(
+		keyName = "upgradeBudget",
+		name = "Upgrade budget (millions)",
+		description = "The most an item in \"What should I buy next?\" may cost, in millions of coins. 0 for no limit.",
+		position = 13,
+		section = gearSection
+	)
+	default int upgradeBudget()
+	{
+		return 0;
+	}
+
+	@ConfigItem(
 		keyName = LOW_HEALTH,
 		name = "Low health sound",
 		description = "Play a soft warning sound when your hitpoints drop below the level below. Off also stops its notification.",
@@ -203,6 +246,18 @@ public interface SlayerRouteConfig extends Config
 		return 15;
 	}
 
+	@ConfigItem(
+		keyName = SUPERIOR,
+		name = "Superior sound",
+		description = "Play a sound when a superior Slayer monster appears. Off also stops its notification.",
+		position = 23,
+		section = warningSection
+	)
+	default boolean superiorSound()
+	{
+		return true;
+	}
+
 	@Range(max = 100)
 	@Units(Units.PERCENT)
 	@ConfigItem(
@@ -234,7 +289,7 @@ public interface SlayerRouteConfig extends Config
 	@ConfigItem(
 		keyName = "warningOnlyOnTask",
 		name = "Only on a Slayer task",
-		description = "Only warn while you have a Slayer task",
+		description = "Only warn about health and prayer while you have a Slayer task",
 		position = 26,
 		section = warningSection
 	)

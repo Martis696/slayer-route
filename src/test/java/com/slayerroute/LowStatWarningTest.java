@@ -39,5 +39,6 @@ public class LowStatWarningTest
 	{
 		assertTrue(WarningAlarm.class.getResource("low_health.wav") != null);
 		assertTrue(WarningAlarm.class.getResource("low_prayer.wav") != null);
+		assertTrue(WarningAlarm.class.getResource("superior.wav") != null);
 	}
 }

@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 
 /**
@@ -23,7 +24,24 @@ final class GearFinder
 	 */
 	private static final int[] SLOTS = {0, 1, 2, 4, 5, 7, 9, 10, 12};
 	private static final int MAX_WEAPONS = 25;
-	private static final int PASSES = 3;
+	private static final int PASSES = 4;
+
+	/**
+	 * Sets that only work, or work best, when worn together. Changing one slot at a time would never find them, so the
+	 * search also starts from each one the player owns.
+	 */
+	private static final List<Map<Integer, String>> SETS = List.of(
+		Map.of(0, "void melee helm", 4, "void", 7, "void", 9, "void knight gloves"),
+		Map.of(0, "void ranger helm", 4, "void", 7, "void", 9, "void knight gloves"),
+		Map.of(0, "void mage helm", 4, "void", 7, "void", 9, "void knight gloves"),
+		Map.of(0, "crystal helm", 4, "crystal body", 7, "crystal legs"),
+		Map.of(4, "crystal body", 7, "crystal legs"),
+		Map.of(0, "obsidian helmet", 4, "obsidian platebody", 7, "obsidian platelegs"));
+
+	/**
+	 * Armour whose name matters in {@link DpsCalc}, on top of its bonuses
+	 */
+	private static final Pattern EFFECT = Pattern.compile("void|crystal|inquisitor|obsidian|slayer helmet|black mask|salve|berserker necklace|tome of");
 
 	private GearFinder()
 	{
@@ -73,6 +91,10 @@ final class GearFinder
 	private static DpsCalc.Result best(CombatStyle style, List<OwnedItem> usable, List<OwnedItem> ammo, DpsCalc.Fighter fighter, GearData.Profile target,
 		String targetName, Map<Integer, Predicate<OwnedItem>> locked)
 	{
+		if (target.getImmune().contains(style.name().toLowerCase(Locale.ENGLISH)))
+		{
+			return null;
+		}
 		final Map<Integer, List<OwnedItem>> bySlot = new HashMap<>();
 		for (OwnedItem item : usable)
 		{
@@ -93,6 +115,8 @@ final class GearFinder
 				shieldLocked |= lock.getKey() == DpsCalc.SHIELD;
 			}
 		}
+
+		bySlot.replaceAll((slot, items) -> useful(style, items));
 
 		// Weapons for this style, the most promising first, so the limit drops only weak ones
 		final List<OwnedItem> weapons = new ArrayList<>();
@@ -122,62 +146,166 @@ final class GearFinder
 					.max(Comparator.comparingDouble(i -> simple(style, i)))
 					.ifPresent(i -> worn.put(slot, i));
 			}
-			DpsCalc.Result current = calc(style, worn, ammo, fighter, target, targetName);
-			if (current == null)
+			best = improve(style, worn, best, bySlot, ammo, fighter, target, targetName);
+			for (Map<Integer, String> set : SETS)
 			{
-				continue;
-			}
-			for (int pass = 0; pass < PASSES; pass++)
-			{
-				boolean improved = false;
-				for (int slot : SLOTS)
+				final Map<Integer, OwnedItem> pieces = pieces(set, bySlot);
+				if (pieces != null)
 				{
-					if (slot == DpsCalc.SHIELD && weapon.isTwoHanded())
-					{
-						continue;
-					}
-					final OwnedItem before = worn.get(slot);
-					OwnedItem chosen = before;
-					DpsCalc.Result chosenResult = current;
-					for (OwnedItem candidate : bySlot.getOrDefault(slot, List.of()))
-					{
-						if (candidate == before)
-						{
-							continue;
-						}
-						worn.put(slot, candidate);
-						final DpsCalc.Result r = calc(style, worn, ammo, fighter, target, targetName);
-						if (r != null && better(r, chosenResult, candidate, chosen))
-						{
-							chosen = candidate;
-							chosenResult = r;
-						}
-					}
-					if (chosen == null)
-					{
-						worn.remove(slot);
-					}
-					else
-					{
-						worn.put(slot, chosen);
-					}
-					if (chosen != before)
-					{
-						improved = true;
-						current = chosenResult;
-					}
+					final Map<Integer, OwnedItem> start = new LinkedHashMap<>(worn);
+					start.putAll(pieces);
+					best = improve(style, start, best, bySlot, ammo, fighter, target, targetName);
 				}
-				if (!improved)
-				{
-					break;
-				}
-			}
-			if (best == null || current.getDps() > best.getDps() + 1e-9)
-			{
-				best = current;
 			}
 		}
 		return best;
+	}
+
+	/**
+	 * Leaves out items another one matches or beats in everything, which makes a large bank much faster to search. Items
+	 * with an effect of their own stay.
+	 */
+	private static List<OwnedItem> useful(CombatStyle style, List<OwnedItem> items)
+	{
+		final List<OwnedItem> sorted = new ArrayList<>(items);
+		// Nothing can be beaten by an item later in this order, except when all numbers are the same
+		sorted.sort(Comparator.comparingDouble((OwnedItem i) -> -sum(numbers(style, i))));
+		final List<OwnedItem> kept = new ArrayList<>();
+		final List<double[]> keptNumbers = new ArrayList<>();
+		for (OwnedItem item : sorted)
+		{
+			final double[] numbers = numbers(style, item);
+			if (EFFECT.matcher(DpsCalc.lower(item)).find() || keptNumbers.stream().noneMatch(k -> covers(k, numbers)))
+			{
+				kept.add(item);
+				keptNumbers.add(numbers);
+			}
+		}
+		return kept;
+	}
+
+	private static double[] numbers(CombatStyle style, OwnedItem i)
+	{
+		switch (style)
+		{
+			case MELEE:
+				return new double[]{i.getStr(), i.getAstab(), i.getAslash(), i.getAcrush(), i.getDefence(), i.getPrayer()};
+			case RANGED:
+				return new double[]{i.getRstr(), i.getArange(), i.getDefence(), i.getPrayer()};
+			default:
+				return new double[]{i.getMdmg(), i.getAmagic(), i.getDefence(), i.getPrayer()};
+		}
+	}
+
+	private static double sum(double[] numbers)
+	{
+		double sum = 0;
+		for (double n : numbers)
+		{
+			sum += n;
+		}
+		return sum;
+	}
+
+	private static boolean covers(double[] better, double[] worse)
+	{
+		for (int i = 0; i < better.length; i++)
+		{
+			if (better[i] < worse[i])
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * The set's pieces the player owns, or null when one is missing. Elite pieces come first.
+	 */
+	@Nullable
+	private static Map<Integer, OwnedItem> pieces(Map<Integer, String> set, Map<Integer, List<OwnedItem>> bySlot)
+	{
+		final Map<Integer, OwnedItem> pieces = new HashMap<>();
+		for (Map.Entry<Integer, String> part : set.entrySet())
+		{
+			OwnedItem found = null;
+			for (OwnedItem item : bySlot.getOrDefault(part.getKey(), List.of()))
+			{
+				if (DpsCalc.lower(item).contains(part.getValue()) && (found == null || DpsCalc.lower(item).contains("elite")))
+				{
+					found = item;
+				}
+			}
+			if (found == null)
+			{
+				return null;
+			}
+			pieces.put(part.getKey(), found);
+		}
+		return pieces;
+	}
+
+	/**
+	 * Changes one slot at a time while that helps
+	 *
+	 * @return the better of what it reaches and {@code best}
+	 */
+	@Nullable
+	private static DpsCalc.Result improve(CombatStyle style, Map<Integer, OwnedItem> worn, @Nullable DpsCalc.Result best,
+		Map<Integer, List<OwnedItem>> bySlot, List<OwnedItem> ammo, DpsCalc.Fighter fighter, GearData.Profile target, String targetName)
+	{
+		final OwnedItem weapon = worn.get(DpsCalc.WEAPON);
+		DpsCalc.Result current = calc(style, worn, ammo, fighter, target, targetName);
+		if (current == null)
+		{
+			return best;
+		}
+		for (int pass = 0; pass < PASSES; pass++)
+		{
+			boolean improved = false;
+			for (int slot : SLOTS)
+			{
+				if (slot == DpsCalc.SHIELD && weapon.isTwoHanded())
+				{
+					continue;
+				}
+				final OwnedItem before = worn.get(slot);
+				OwnedItem chosen = before;
+				DpsCalc.Result chosenResult = current;
+				for (OwnedItem candidate : bySlot.getOrDefault(slot, List.of()))
+				{
+					if (candidate == before)
+					{
+						continue;
+					}
+					worn.put(slot, candidate);
+					final DpsCalc.Result r = calc(style, worn, ammo, fighter, target, targetName);
+					if (r != null && better(r, chosenResult, candidate, chosen))
+					{
+						chosen = candidate;
+						chosenResult = r;
+					}
+				}
+				if (chosen == null)
+				{
+					worn.remove(slot);
+				}
+				else
+				{
+					worn.put(slot, chosen);
+				}
+				if (chosen != before)
+				{
+					improved = true;
+					current = chosenResult;
+				}
+			}
+			if (!improved)
+			{
+				break;
+			}
+		}
+		return best == null || current.getDps() > best.getDps() + 1e-9 ? current : best;
 	}
 
 	/**

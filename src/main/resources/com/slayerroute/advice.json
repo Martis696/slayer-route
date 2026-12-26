@@ -1,0 +1,263 @@
+{
+ "source": "Own wording, based on the task tables on the Old School RuneScape Wiki (Slayer training, Mortimer/Strategies), CC BY-NC-SA 3.0",
+ "tasks": {
+  "Aberrant spectres": {
+   "xp": "SKIP",
+   "note": "Slow XP. Only worth it for the herbs and seeds.",
+   "mortimer": "OK"
+  },
+  "Abyssal demons": {
+   "xp": "BLOCK",
+   "money": "DO",
+   "note": "Good money, slow XP.",
+   "mortimer": "OK"
+  },
+  "Ankou": {
+   "xp": "DO",
+   "note": "Fast when you barrage them in the Catacombs."
+  },
+  "Aquanites": {
+   "xp": "SKIP",
+   "note": "Only worth it for the seeds.",
+   "mortimer": "OK"
+  },
+  "Araxytes": {
+   "xp": "DO",
+   "money": "DO",
+   "note": "Good XP and good money.",
+   "mortimer": "BEST",
+   "mortimerNote": "High XP, and one of the best for superiors."
+  },
+  "Aviansie": {
+   "xp": "SKIP",
+   "note": "Poor XP. Better left locked."
+  },
+  "Basilisks": {
+   "xp": "SKIP",
+   "money": "DO",
+   "note": "Only for money or the basilisk jaw.",
+   "mortimer": "OK"
+  },
+  "Bloodveld": {
+   "xp": "DO",
+   "note": "Good XP when you cannon the mutated ones.",
+   "mortimer": "BEST",
+   "mortimerNote": "Only with a cannon, at the Meiyerditch or Buccaneers' Laboratory."
+  },
+  "Black demons": {
+   "xp": "BLOCK",
+   "money": "DO",
+   "note": "Slow XP. Demonic gorillas make it good money."
+  },
+  "Black dragons": {
+   "xp": "DO",
+   "note": "Worth doing."
+  },
+  "Blue dragons": {
+   "xp": "SKIP",
+   "money": "DO",
+   "note": "Skip it unless you kill Vorkath for money."
+  },
+  "Cave horrors": {
+   "xp": "SKIP",
+   "note": "Only if you still need a black mask.",
+   "mortimer": "OK"
+  },
+  "Cave kraken": {
+   "xp": "BLOCK",
+   "note": "Block it once you are done with the Kraken combat achievements."
+  },
+  "Dagannoth": {
+   "xp": "DO",
+   "note": "Worth doing."
+  },
+  "Dark beasts": {
+   "xp": "DO",
+   "note": "Worth doing.",
+   "mortimer": "OK"
+  },
+  "Drakes": {
+   "xp": "SKIP",
+   "note": "Only for its unique drops.",
+   "mortimer": "BLOCK",
+   "mortimerNote": "A good use of a block slot."
+  },
+  "Dust devils": {
+   "xp": "DO",
+   "note": "Great XP with a barrage.",
+   "mortimer": "BEST",
+   "mortimerNote": "Fast, high XP with a barrage."
+  },
+  "Elves": {
+   "xp": "SKIP",
+   "note": "Not worth the time."
+  },
+  "Fire giants": {
+   "xp": "DO",
+   "note": "Good if you train Magic on them. Otherwise skip it."
+  },
+  "Fossil Island wyverns": {
+   "xp": "BLOCK",
+   "note": "Better left off with the matching unlock."
+  },
+  "Frost dragons": {
+   "xp": "SKIP",
+   "money": "DO",
+   "note": "Good money, slow XP."
+  },
+  "Gargoyles": {
+   "xp": "SKIP",
+   "money": "DO",
+   "note": "Good money, slow XP.",
+   "mortimer": "AVOID",
+   "mortimerNote": "Avoid it unless it has a big XP modifier."
+  },
+  "Greater demons": {
+   "xp": "SKIP",
+   "money": "DO",
+   "note": "Skip it unless you kill Tormented Demons or K'ril for money."
+  },
+  "Gryphons": {
+   "xp": "DO",
+   "money": "SKIP",
+   "note": "Fine for XP, not for money.",
+   "mortimer": "OK"
+  },
+  "Hellhounds": {
+   "xp": "BLOCK",
+   "money": "DO",
+   "note": "Block it unless you kill Cerberus for money."
+  },
+  "Hydras": {
+   "mortimer": "BLOCK",
+   "mortimerNote": "A good use of a block slot."
+  },
+  "Kalphite": {
+   "xp": "DO",
+   "note": "Worth doing."
+  },
+  "Kurask": {
+   "xp": "SKIP",
+   "money": "DO",
+   "note": "Good money, slow XP.",
+   "mortimer": "OK"
+  },
+  "Lizardmen": {
+   "xp": "SKIP",
+   "note": "Common and bad for a cannon. Better left locked."
+  },
+  "Metal dragons": {
+   "xp": "BLOCK",
+   "money": "DO",
+   "note": "Good money, slow XP."
+  },
+  "Mutated Zygomites": {
+   "xp": "SKIP",
+   "note": "Not worth the time."
+  },
+  "Nechryael": {
+   "xp": "DO",
+   "note": "Great XP with a barrage.",
+   "mortimer": "BEST",
+   "mortimerNote": "Fast, high XP with a barrage."
+  },
+  "Red dragons": {
+   "xp": "SKIP",
+   "note": "Better left locked."
+  },
+  "Skeletal Wyverns": {
+   "xp": "SKIP",
+   "money": "DO",
+   "note": "Good money, poor XP."
+  },
+  "Smoke devils": {
+   "xp": "DO",
+   "note": "Among the best XP in the game with a barrage, and the drops cover the runes.",
+   "mortimer": "BEST",
+   "mortimerNote": "Top XP, and one of the best for superiors."
+  },
+  "Spiritual creatures": {
+   "xp": "SKIP",
+   "note": "Poor XP, and the God Wars Dungeon makes the trips costly."
+  },
+  "Suqahs": {
+   "xp": "DO",
+   "money": "SKIP",
+   "note": "Good XP, but the drops do not pay for a cannon."
+  },
+  "Trolls": {
+   "xp": "DO",
+   "money": "SKIP",
+   "note": "Fair XP with a cannon, but slow to get to."
+  },
+  "TzHaar": {
+   "xp": "SKIP",
+   "note": "Only with Blood Barrage or if you do the Fight Caves reliably."
+  },
+  "Vampyres": {
+   "xp": "SKIP",
+   "money": "DO",
+   "note": "For money only."
+  },
+  "Warped creatures": {
+   "xp": "SKIP",
+   "note": "Mediocre XP without a cannon.",
+   "mortimer": "BLOCK",
+   "mortimerNote": "Avoid it, or block it."
+  },
+  "Waterfiends": {
+   "xp": "SKIP",
+   "note": "Poor XP."
+  },
+  "Wyrms": {
+   "xp": "SKIP",
+   "note": "Only for its unique drops.",
+   "mortimer": "AVOID",
+   "mortimerNote": "Avoid it unless it has a big XP modifier."
+  },
+  "Turoth": {
+   "mortimer": "BLOCK",
+   "mortimerNote": "A good use of a block slot."
+  },
+  "Venators": {
+   "money": "DO",
+   "note": "For the blood shards.",
+   "mortimer": "BLOCK",
+   "mortimerNote": "Block it unless you want blood shards."
+  },
+  "Crawling hands": {
+   "mortimer": "QUICK",
+   "mortimerNote": "The quickest of all. Pick it to get past a bad offer."
+  },
+  "Cave crawlers": {
+   "mortimer": "QUICK",
+   "mortimerNote": "A quick, low-level task. Pick it to get past a bad offer."
+  },
+  "Banshees": {
+   "mortimer": "QUICK",
+   "mortimerNote": "A quick, low-level task. Pick it to get past a bad offer."
+  },
+  "Rockslugs": {
+   "mortimer": "QUICK",
+   "mortimerNote": "A quick, low-level task. Pick it to get past a bad offer."
+  },
+  "Cockatrice": {
+   "mortimer": "QUICK",
+   "mortimerNote": "A quick, low-level task. Pick it to get past a bad offer."
+  },
+  "Infernal mages": {
+   "mortimer": "QUICK",
+   "mortimerNote": "A quick, low-level task. Pick it to get past a bad offer."
+  },
+  "Pyrefiends": {
+   "mortimer": "QUICK",
+   "mortimerNote": "A quick, low-level task, even quicker with a shorter-task modifier."
+  },
+  "Custodian stalkers": {
+   "mortimer": "OK"
+  },
+  "Jellies": {
+   "mortimer": "OK"
+  }
+ }
+}

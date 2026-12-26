@@ -3,6 +3,7 @@ package com.slayerroute;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -115,5 +116,91 @@ public class DpsCalcTest
 		assertNull(DpsCalc.magic(Map.of(DpsCalc.WEAPON, WHIP), MAXED, target(1), "Test"));
 		final Map<Integer, OwnedItem> none = new HashMap<>();
 		assertEquals(1, DpsCalc.melee(none, MAXED, target(1), "Test").getMaxHit() > 0 ? 1 : 0);
+	}
+
+	private static OwnedItem piece(int id, String name, int slot)
+	{
+		return OwnedItem.builder().id(id).name(name).slot(slot).build();
+	}
+
+	private static Map<Integer, OwnedItem> voidSet(String helm, boolean elite, OwnedItem weapon)
+	{
+		return Map.of(DpsCalc.WEAPON, weapon, 0, piece(1, helm, 0), 4, piece(2, elite ? "Elite void top" : "Void knight top", 4),
+			7, piece(3, elite ? "Elite void robe" : "Void knight robe", 7), 9, piece(4, "Void knight gloves", 9));
+	}
+
+	@Test
+	public void voidSetsCount()
+	{
+		// floor((99 + 3 + 8) * 1.1) = 121, (121 * 146 + 320) / 640 = 28
+		assertEquals(28, DpsCalc.melee(voidSet("Void melee helm", false, WHIP), MAXED, target(1), "Test").getMaxHit());
+		// The wrong helmet gives nothing
+		assertEquals(25, DpsCalc.melee(voidSet("Void ranger helm", false, WHIP), MAXED, target(1), "Test").getMaxHit());
+		final int normal = DpsCalc.ranged(voidSet("Void ranger helm", false, MSB), List.of(RUNE_ARROW), null, BOOSTED, target(200), "Test").getMaxHit();
+		final int elite = DpsCalc.ranged(voidSet("Void ranger helm", true, MSB), List.of(RUNE_ARROW), null, BOOSTED, target(200), "Test").getMaxHit();
+		assertTrue(elite >= normal);
+		assertTrue(normal > DpsCalc.ranged(Map.of(DpsCalc.WEAPON, MSB), List.of(RUNE_ARROW), null, BOOSTED, target(200), "Test").getMaxHit());
+	}
+
+	@Test
+	public void twistedBowFollowsTheWikiTable()
+	{
+		// Wiki: 114.15% and 164.11% at 150 Magic, 140% and 215.11% from 250
+		assertEquals(114, DpsCalc.twistedBowAccuracy(150));
+		assertEquals(164, DpsCalc.twistedBowDamage(150));
+		assertEquals(140, DpsCalc.twistedBowAccuracy(250));
+		assertEquals(215, DpsCalc.twistedBowDamage(300), 1);
+		assertEquals(40, DpsCalc.twistedBowAccuracy(0), 1);
+		assertEquals(54, DpsCalc.twistedBowDamage(0), 1);
+	}
+
+	@Test
+	public void crystalArmourOnlyHelpsCrystalBows()
+	{
+		final OwnedItem bowfa = OwnedItem.builder().id(5).name("Bow of faerdhinen (c)").slot(3).twoHanded(true).arange(128).rstr(106).speed(5)
+			.category("Bow").build();
+		final Map<Integer, OwnedItem> set = Map.of(3, bowfa, 0, piece(1, "Crystal helm", 0), 4, piece(2, "Crystal body", 4), 7, piece(3, "Crystal legs", 7));
+		final int plain = DpsCalc.ranged(Map.of(3, bowfa), List.of(), null, MAXED, target(100), "Test").getMaxHit();
+		// (99 + 8 or 11) * 170 / 640 is 28 or 29, and the set adds 15%
+		assertEquals((int) (plain * 1.15), DpsCalc.ranged(set, List.of(), null, MAXED, target(100), "Test").getMaxHit());
+	}
+
+	@Test
+	public void scytheHitsBigMonstersThreeTimes()
+	{
+		final OwnedItem scythe = OwnedItem.builder().id(6).name("Scythe of vitur").slot(3).twoHanded(true).aslash(125).str(75).speed(5)
+			.category("Scythe").build();
+		final GearData.Profile big = target(1);
+		TestAccess.set(big, "size", 3);
+		final int one = DpsCalc.melee(Map.of(3, scythe), MAXED, target(1), "Test").getMaxHit();
+		assertEquals(one + one / 2 + one / 2 / 2, DpsCalc.melee(Map.of(3, scythe), MAXED, big, "Test").getMaxHit());
+	}
+
+	@Test
+	public void dragonHunterCrossbowAddsToTheSlayerHelmet()
+	{
+		final OwnedItem dhcb = OwnedItem.builder().id(7).name("Dragon hunter crossbow").slot(3).arange(95).speed(6).category("Crossbow").build();
+		final OwnedItem bolts = OwnedItem.builder().id(8).name("Runite bolts").slot(13).rstr(115).build();
+		final GearData.Profile dragon = target(1);
+		TestAccess.set(dragon, "dragon", true);
+		final int base = DpsCalc.ranged(Map.of(3, dhcb), List.of(bolts), null, MAXED, target(1), "Test").getMaxHit();
+		final int both = DpsCalc.ranged(Map.of(3, dhcb, 0, piece(9, "Slayer helmet (i)", 0)), List.of(bolts), null, MAXED, dragon, "Test").getMaxHit();
+		assertEquals((int) Math.floor(base * 1.40 + 1e-9), both);
+	}
+
+	@Test
+	public void fangHitsMoreOften()
+	{
+		assertTrue(DpsCalc.fangHitChance(10000, 20000) > DpsCalc.hitChance(10000, 20000));
+		assertEquals(1 - 102.0 * 203 / (6.0 * 201 * 201), DpsCalc.fangHitChance(200, 100), 1e-9);
+	}
+
+	@Test
+	public void ayakMaxHit()
+	{
+		final OwnedItem ayak = OwnedItem.builder().id(10).name("Eye of ayak").slot(3).amagic(30).speed(3).category("Powered Staff").build();
+		final DpsCalc.Result r = DpsCalc.magic(Map.of(3, ayak), MAXED, target(1), "Test");
+		assertEquals(27, r.getMaxHit());
+		assertEquals(3, r.getSpeed());
 	}
 }

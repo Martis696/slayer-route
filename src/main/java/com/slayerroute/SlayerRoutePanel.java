@@ -38,35 +38,45 @@ import net.runelite.client.ui.PluginPanel;
 import net.runelite.client.util.ImageUtil;
 
 /**
- * The plugin's side panel: a header, then a Route tab and a Gear tab. Must only be used on the Swing thread.
+ * The plugin's side panel: a header, then the Route, Gear and Tasks tabs. Must only be used on the Swing thread.
  */
 class SlayerRoutePanel extends PluginPanel
 {
 	private static final String ROUTE = "Route";
 	private static final String GEAR = "Gear";
+	private static final String TASKS = "Tasks";
 	private static final Color TAB_OFF = new Color(44, 44, 50);
 	private static final Color TASK_BAR = ORANGE;
 	private static final Color GREEN = new Color(90, 190, 100);
 
 	private final SlayerRoutePlugin plugin;
 	private final GearPanel gear;
+	private final TasksPanel tasks;
+	private final TaskAdvice advice;
 	private final JComponent shortestPathNotice;
 	private final JPanel route = column();
 	private final JPanel pages = new JPanel(new BorderLayout());
 	private final JPanel routePage = new JPanel(new BorderLayout());
 	private final JPanel gearPage = new JPanel(new BorderLayout());
+	private final JPanel tasksPage = new JPanel(new BorderLayout());
 	private final JLabel routeTab = new JLabel(ROUTE, SwingConstants.CENTER);
 	private final JLabel gearTab = new JLabel(GEAR, SwingConstants.CENTER);
+	private final JLabel tasksTab = new JLabel(TASKS, SwingConstants.CENTER);
 	private final SoundToggle healthSound;
 	private final SoundToggle prayerSound;
+	private final SoundToggle superiorSound;
 	private String shownTab = ROUTE;
 
-	SlayerRoutePanel(SlayerRoutePlugin plugin, GearPanel gear, BufferedImage icon)
+	SlayerRoutePanel(SlayerRoutePlugin plugin, GearPanel gear, TaskAdvice advice, BufferedImage icon)
 	{
 		this.plugin = plugin;
 		this.gear = gear;
-		healthSound = new SoundToggle("Health", new Color(215, 70, 60), plugin::toggleHealthSound);
-		prayerSound = new SoundToggle("Prayer", new Color(70, 185, 205), plugin::togglePrayerSound);
+		this.advice = advice;
+		tasks = new TasksPanel(advice);
+		gear.setUsualTasks(() -> TaskTracker.usual(tasks.getRows(), 8));
+		healthSound = new SoundToggle("HP", "health", new Color(215, 70, 60), plugin::toggleHealthSound);
+		prayerSound = new SoundToggle("Prayer", "prayer", new Color(70, 185, 205), plugin::togglePrayerSound);
+		superiorSound = new SoundToggle("Boss", "superior", new Color(165, 95, 215), plugin::toggleSuperiorSound);
 		setLayout(new BorderLayout());
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
@@ -85,10 +95,11 @@ class SlayerRoutePanel extends PluginPanel
 		shortestPathNotice.setVisible(false);
 		top.add(shortestPathNotice);
 
-		final JPanel tabs = new JPanel(new GridLayout(1, 2, 4, 0));
+		final JPanel tabs = new JPanel(new GridLayout(1, 3, 3, 0));
 		tabs.setOpaque(false);
 		tabs.add(tab(routeTab, ROUTE));
 		tabs.add(tab(gearTab, GEAR));
+		tabs.add(tab(tasksTab, TASKS));
 		top.add(fullWidth(tabs));
 		top.add(Box.createVerticalStrut(5));
 		add(top, BorderLayout.NORTH);
@@ -98,6 +109,8 @@ class SlayerRoutePanel extends PluginPanel
 		routePage.add(route, BorderLayout.NORTH);
 		gearPage.setOpaque(false);
 		gearPage.add(gear, BorderLayout.NORTH);
+		tasksPage.setOpaque(false);
+		tasksPage.add(tasks, BorderLayout.NORTH);
 		pages.setOpaque(false);
 		add(pages, BorderLayout.CENTER);
 		select(ROUTE);
@@ -131,8 +144,10 @@ class SlayerRoutePanel extends PluginPanel
 		words.add(Box.createVerticalStrut(3));
 		final JPanel sounds = GearPanel.row();
 		sounds.add(healthSound);
-		sounds.add(Box.createHorizontalStrut(4));
+		sounds.add(Box.createHorizontalStrut(3));
 		sounds.add(prayerSound);
+		sounds.add(Box.createHorizontalStrut(3));
+		sounds.add(superiorSound);
 		words.add(left(sounds));
 		banner.add(words, BorderLayout.CENTER);
 		return fullWidth(banner);
@@ -160,9 +175,10 @@ class SlayerRoutePanel extends PluginPanel
 		shownTab = name;
 		// Only the shown tab is added, so the panel is as tall as that tab and no taller
 		pages.removeAll();
-		pages.add(ROUTE.equals(name) ? routePage : gearPage, BorderLayout.NORTH);
+		pages.add(ROUTE.equals(name) ? routePage : GEAR.equals(name) ? gearPage : tasksPage, BorderLayout.NORTH);
 		style(routeTab, ROUTE.equals(name));
 		style(gearTab, GEAR.equals(name));
+		style(tasksTab, TASKS.equals(name));
 		revalidate();
 		repaint();
 	}
@@ -189,11 +205,17 @@ class SlayerRoutePanel extends PluginPanel
 		return gear;
 	}
 
+	TasksPanel getTasks()
+	{
+		return tasks;
+	}
+
 	/**
 	 * Show which warning sounds are on
 	 */
-	void setSounds(boolean health, boolean prayer)
+	void setSounds(boolean health, boolean prayer, boolean superior)
 	{
+		superiorSound.setOn(superior);
 		healthSound.setOn(health);
 		prayerSound.setOn(prayer);
 	}
@@ -241,7 +263,7 @@ class SlayerRoutePanel extends PluginPanel
 		route.repaint();
 	}
 
-	private static JComponent taskCard(@Nullable SlayerTask task)
+	private JComponent taskCard(@Nullable SlayerTask task)
 	{
 		final JPanel inside = column();
 		if (task == null)
@@ -255,6 +277,8 @@ class SlayerRoutePanel extends PluginPanel
 			inside.add(left(bold(task.getName(), Color.WHITE)));
 			inside.add(left(plain(task.getRemaining() + " left" + (task.getAreaName() == null ? "" : " \u00b7 " + task.getAreaName()),
 				ColorScheme.LIGHT_GRAY_COLOR)));
+			inside.add(Box.createVerticalStrut(4));
+			inside.add(left(TasksPanel.verdicts(task, advice.find(task.getName()))));
 		}
 		final JPanel card = new JPanel(new BorderLayout());
 		card.setBackground(CARD);

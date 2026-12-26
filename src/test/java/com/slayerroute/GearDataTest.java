@@ -134,4 +134,16 @@ public class GearDataTest
 		assertTrue(GearData.missing(dragons.getRequired(), Set.of(11284), shield::get).isEmpty());
 		assertEquals(1, GearData.missing(dragons.getRequired(), Set.of(), shield::get).size());
 	}
+
+	@Test
+	public void knowsWhichMonstersCountForATask()
+	{
+		final GearData gear = GearData.load(new com.google.gson.Gson());
+		assertTrue(gear.isTarget("Dust Devils", "Dust devil"));
+		assertTrue(gear.isTarget("Hellhounds", "Cerberus"));
+		assertTrue(gear.isTarget("Blue Dragons", "Vorkath"));
+		assertTrue(gear.isTarget("Aviansies", "Kree'arra"));
+		assertTrue(!gear.isTarget("Hellhounds", "Hill Giant"));
+		assertTrue(!gear.isTarget("Elves", "Guard"));
+	}
 }

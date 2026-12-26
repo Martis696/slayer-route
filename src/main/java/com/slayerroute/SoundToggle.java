@@ -24,13 +24,13 @@ class SoundToggle extends JLabel
 	private final Color fill;
 	private boolean on = true;
 
-	SoundToggle(String name, Color fill, Runnable toggle)
+	SoundToggle(String label, String name, Color fill, Runnable toggle)
 	{
-		super(name);
+		super(label);
 		this.name = name;
 		this.fill = fill;
 		setFont(FontManager.getRunescapeSmallFont());
-		setBorder(new EmptyBorder(2, 7 + SPEAKER, 2, 6));
+		setBorder(new EmptyBorder(2, 5 + SPEAKER, 2, 5));
 		setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		addMouseListener(new MouseAdapter()
 		{
@@ -47,7 +47,7 @@ class SoundToggle extends JLabel
 	{
 		this.on = on;
 		setForeground(on ? Color.WHITE : new Color(160, 155, 160));
-		setToolTipText("Low " + name.toLowerCase(java.util.Locale.ENGLISH) + " sound is " + (on ? "on. Click to turn it off." : "off. Click to turn it on."));
+		setToolTipText((name.equals("superior") ? "Superior" : "Low " + name) + " sound is " + (on ? "on. Click to turn it off." : "off. Click to turn it on."));
 		repaint();
 	}
 

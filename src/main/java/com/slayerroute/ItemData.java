@@ -8,7 +8,9 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 import lombok.Getter;
 
@@ -33,6 +35,14 @@ class ItemData
 		 * Skill to level
 		 */
 		private Map<String, Integer> r = Map.of();
+		/**
+		 * Quests needed, as RuneLite's Quest names
+		 */
+		private List<String> q = List.of();
+		/**
+		 * Whether it can't be used on slayer monsters, such as gear for Bounty Hunter, the Gauntlet or a league
+		 */
+		private boolean x;
 	}
 
 	private Map<Integer, Entry> items;
@@ -45,13 +55,18 @@ class ItemData
 		{
 			final ItemData data = gson.fromJson(reader, ItemData.class);
 			data.byName = new HashMap<>();
-			data.items.values().forEach(e -> data.byName.putIfAbsent(base(e.getN()), e));
+			data.items.values().stream().filter(e -> !e.isX()).forEach(e -> data.byName.putIfAbsent(base(e.getN()), e));
 			return data;
 		}
 		catch (IOException e)
 		{
 			throw new UncheckedIOException(e);
 		}
+	}
+
+	Set<Integer> ids()
+	{
+		return items.keySet();
 	}
 
 	/**
